@@ -1,4 +1,3 @@
-#include <cstdio>
 #include "ChapterHtmlSlimParser.h"
 
 #include <FsHelpers.h>
@@ -12,6 +11,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdio>
 #include <iterator>
 #include <new>
 
@@ -171,6 +171,65 @@ bool isInternalEpubLink(const char* href) {
   if (strncmp(href, "tel:", 4) == 0) return false;
   if (strncmp(href, "javascript:", 11) == 0) return false;
   return true;
+}
+
+// Containers whose text is never treated as a section numeral (a numbered list, a table cell, a quote ...).
+static bool isNumeralExcludedContainer(const char* name) {
+  static const char* const kNames[] = {"ul",    "ol", "li", "dl",     "dt",         "dd",    "blockquote", "pre",
+                                       "table", "td", "th", "figure", "figcaption", "aside", "nav"};
+  for (const char* excluded : kNames) {
+    if (strcasecmp(name, excluded) == 0) return true;
+  }
+  return false;
+}
+
+// Returns 1..39 when `word` is exactly a roman numeral (optional trailing period), else 0.
+// `ambiguous` is set for numerals that could also be a letter or kisses: I, V, X, XX, XXX.
+static int sectionNumeralValue(const std::string& word, bool& ambiguous) {
+  // Section numerals sometimes carry a no-break space or similar next to them; ignore those.
+  const auto spaceWidthAt = [&word](const size_t i, const size_t limit) -> size_t {
+    const auto c0 = static_cast<unsigned char>(word[i]);
+    if (c0 == ' ') return 1;
+    if (c0 == 0xC2 && i + 1 < limit && static_cast<unsigned char>(word[i + 1]) == 0xA0) return 2;  // no-break space
+    if (c0 == 0xE2 && i + 2 < limit && static_cast<unsigned char>(word[i + 1]) == 0x80) {
+      const auto c2 = static_cast<unsigned char>(word[i + 2]);
+      if (c2 == 0x8B || c2 == 0x89 || c2 == 0xAF || c2 == 0x82 || c2 == 0x83) return 3;  // zero-width/thin/en/em
+    }
+    return 0;
+  };
+  size_t begin = 0;
+  size_t end = word.size();
+  while (begin < end) {
+    const size_t width = spaceWidthAt(begin, end);
+    if (width == 0) break;
+    begin += width;
+  }
+  while (end > begin) {
+    if (word[end - 1] == ' ') {
+      --end;
+    } else if (end - begin >= 2 && spaceWidthAt(end - 2, end) == 2) {
+      end -= 2;
+    } else if (end - begin >= 3 && spaceWidthAt(end - 3, end) == 3) {
+      end -= 3;
+    } else {
+      break;
+    }
+  }
+  if (end > begin && word[end - 1] == '.') --end;
+  const size_t len = end - begin;
+  if (len == 0 || len > 8) return 0;
+  static const char* const kOnes[10] = {"", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"};
+  for (int n = 1; n <= 39; ++n) {
+    char canonical[12];
+    size_t pos = 0;
+    for (int tens = 0; tens < n / 10; ++tens) canonical[pos++] = 'X';
+    for (const char* ones = kOnes[n % 10]; *ones != '\0'; ++ones) canonical[pos++] = *ones;
+    if (pos == len && word.compare(begin, len, canonical, pos) == 0) {
+      ambiguous = (len == 1) || (n % 10 == 0);
+      return n;
+    }
+  }
+  return 0;
 }
 
 bool isHeaderOrBlock(const char* name) {
@@ -333,8 +392,7 @@ void ChapterHtmlSlimParser::completePageForEndnote(std::unique_ptr<Page> page) {
   if (!page) return;
 
   if (insideEndnoteEntry && endnoteFirstLineSeen) {
-    pendingEndnotePages.push_back(
-        {std::move(page), xpathParagraphIndex, xpathListItemIndex, currentPageVisibleOffset});
+    pendingEndnotePages.push_back({std::move(page), xpathParagraphIndex, xpathListItemIndex, currentPageVisibleOffset});
     completedPageCount++;
     return;
   }
@@ -345,8 +403,7 @@ void ChapterHtmlSlimParser::completePageForEndnote(std::unique_ptr<Page> page) {
 
 void ChapterHtmlSlimParser::flushPendingEndnotePages() {
   for (auto& pending : pendingEndnotePages) {
-    completePageFn(std::move(pending.page), pending.paragraphIndex, pending.listItemIndex,
-                   pending.visibleTextOffset);
+    completePageFn(std::move(pending.page), pending.paragraphIndex, pending.listItemIndex, pending.visibleTextOffset);
   }
   pendingEndnotePages.clear();
   endnoteFirstLineSeen = false;
@@ -379,8 +436,7 @@ void ChapterHtmlSlimParser::flushPartWordBuffer() {
   if (isItalic) {
     fontStyle = static_cast<EpdFontFamily::Style>(fontStyle | EpdFontFamily::ITALIC);
   }
-  fontStyle = static_cast<EpdFontFamily::Style>(
-      fontStyle | fontStyleForTextDecoration(effectiveTextDecoration));
+  fontStyle = static_cast<EpdFontFamily::Style>(fontStyle | fontStyleForTextDecoration(effectiveTextDecoration));
   if (effectiveSup) {
     fontStyle = static_cast<EpdFontFamily::Style>(fontStyle | EpdFontFamily::SUP);
   } else if (effectiveSub) {
@@ -394,6 +450,9 @@ void ChapterHtmlSlimParser::flushPartWordBuffer() {
     fallbackTableRowToStacked();
   }
 
+  if (numeralExcludedDepth > 0) {
+    currentBlockInExcluded = true;
+  }
   currentTextBlock->addWord(partWordBuffer, fontStyle, false, nextWordContinues, partWordVisibleOffset);
   if (insideTableCell && !tableRowStacked) {
     tableCellTextBytes += wordBytes;
@@ -457,10 +516,10 @@ void ChapterHtmlSlimParser::startNewTextBlock(const BlockStyle& blockStyle) {
   // block is flushed so the chapter starts on a fresh page.
   flushPendingAnchor();
   const BlockStyle incoming = withBlockGap(blockStyle);
-  currentTextBlock.reset(new ParsedText(extraParagraphSpacing, hyphenationEnabled,
-                                        focusReadingEnabled, incoming));
+  currentTextBlock.reset(new ParsedText(extraParagraphSpacing, hyphenationEnabled, focusReadingEnabled, incoming));
   wordsExtractedInBlock = 0;
   listItemBulletOnly = false;
+  currentBlockInExcluded = false;
 }
 
 void ChapterHtmlSlimParser::emitHorizontalRule(const BlockStyle& blockStyle) {
@@ -718,6 +777,9 @@ void ChapterHtmlSlimParser::finishTableRow() {
 
 void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char* name, const XML_Char** atts) {
   auto* self = static_cast<ChapterHtmlSlimParser*>(userData);
+  if (isNumeralExcludedContainer(name)) {
+    self->numeralExcludedDepth++;
+  }
   if (strcasecmp(name, "body") == 0) {
     // Case-insensitive to match ParagraphStreamer's tag matching (ProgressMapper). A case
     // mismatch here would leave visibleTextOffset at 0 for the whole section, so every page
@@ -1012,8 +1074,8 @@ void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char*
           std::string resolvedPath = FsHelpers::normalisePath(FsHelpers::decodeUriEscapes(self->contentBase + src));
 
           const bool formatSupported = ImageDecoderFactory::isFormatSupported(resolvedPath);
-          LOG_DBG("EHP", "Image source: src=%s resolved=%s supported=%d alt=%s",
-                  src.c_str(), resolvedPath.c_str(), formatSupported, alt.c_str());
+          LOG_DBG("EHP", "Image source: src=%s resolved=%s supported=%d alt=%s", src.c_str(), resolvedPath.c_str(),
+                  formatSupported, alt.c_str());
 
           if (formatSupported) {
             // Create a unique filename for the cached image
@@ -1035,8 +1097,8 @@ void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char*
               const bool probeReadSuccess =
                   self->epub->readItemContentsToStream(resolvedPath, headerProbe, 1024, /*allowEarlyStop=*/true);
               bool gotDimensions = headerProbe.getDimensions(dims);
-              LOG_DBG("EHP", "Image probe: path=%s read=%d dimensions=%d",
-                      resolvedPath.c_str(), probeReadSuccess, gotDimensions);
+              LOG_DBG("EHP", "Image probe: path=%s read=%d dimensions=%d", resolvedPath.c_str(), probeReadSuccess,
+                      gotDimensions);
 
               if (!gotDimensions) {
                 // No header within the stream (rare) — fall back to extracting the
@@ -1054,8 +1116,8 @@ void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char*
                   cachedImageFile.flush();
                   cachedImageFile.close();
                 }
-                LOG_DBG("EHP", "Image fallback extraction: path=%s opened=%d extracted=%d",
-                        resolvedPath.c_str(), fileOpened, extractSuccess);
+                LOG_DBG("EHP", "Image fallback extraction: path=%s opened=%d extracted=%d", resolvedPath.c_str(),
+                        fileOpened, extractSuccess);
                 if (extractSuccess) {
                   // Retry to absorb SD-card sync latency on slow cards, and to close
                   // the silent-drop bug where a single getDimensions failure was fatal.
@@ -1246,8 +1308,7 @@ void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char*
 
                 // Keep the bottom spacing inside the page when a large image
                 // leaves less than one line of room beneath it.
-                const int bottomRoom =
-                    self->viewportHeight - self->currentPageNextY - imageMarginTop - displayHeight;
+                const int bottomRoom = self->viewportHeight - self->currentPageNextY - imageMarginTop - displayHeight;
                 imageMarginBottom = std::max(0, std::min(imageMarginBottom, bottomRoom));
 
                 self->currentPageNextY += imageMarginTop;
@@ -1287,22 +1348,19 @@ void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char*
                 self->depth += 1;
                 return;
               } else {
-                LOG_ERR("EHP", "Failed to get image dimensions: src=%s path=%s",
-                        src.c_str(), resolvedPath.c_str());
+                LOG_ERR("EHP", "Failed to get image dimensions: src=%s path=%s", src.c_str(), resolvedPath.c_str());
                 Storage.remove(cachedImagePath.c_str());
               }
             }
           } else {
-            LOG_DBG("EHP", "Unsupported image format: src=%s resolved=%s",
-                    src.c_str(), resolvedPath.c_str());
+            LOG_DBG("EHP", "Unsupported image format: src=%s resolved=%s", src.c_str(), resolvedPath.c_str());
           }  // isFormatSupported
         }
       }
 
       // Fallback to alt text if image processing fails
       if (!alt.empty()) {
-        LOG_DBG("EHP", "Using image alt fallback: src=%s alt=%s",
-                src.c_str(), alt.c_str());
+        LOG_DBG("EHP", "Using image alt fallback: src=%s alt=%s", src.c_str(), alt.c_str());
         alt = "[Image: " + alt + "]";
         self->startNewTextBlock(self->blockStyleStack.back()
                                     .getCombinedBlockStyle(centeredBlockStyle, BlockStyle::CombineAxis::Horizontal)
@@ -1427,20 +1485,19 @@ void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char*
       // Note references and their back-links stand out: bold + italic on top of the underline.
       const char* roleAttr = getAttribute(atts, "role");
       const char* epubTypeAttr = getAttribute(atts, "epub:type");
-      self->footnoteLinkIsNoteref = (roleAttr && strstr(roleAttr, "doc-noteref")) ||
-                                    (epubTypeAttr && strstr(epubTypeAttr, "noteref"));
-      self->footnoteLinkIsBacklink = (roleAttr && strstr(roleAttr, "doc-backlink")) ||
-                                     (epubTypeAttr && strstr(epubTypeAttr, "backlink"));
+      self->footnoteLinkIsNoteref =
+          (roleAttr && strstr(roleAttr, "doc-noteref")) || (epubTypeAttr && strstr(epubTypeAttr, "noteref"));
+      self->footnoteLinkIsBacklink =
+          (roleAttr && strstr(roleAttr, "doc-backlink")) || (epubTypeAttr && strstr(epubTypeAttr, "backlink"));
       self->footnoteLinkTextReplaced = false;
-      self->footnoteLinkInferred = !self->footnoteLinkIsNoteref &&
-                                     !self->footnoteLinkIsBacklink &&
-                                     self->insideSup;
+      self->footnoteLinkInferred = !self->footnoteLinkIsNoteref && !self->footnoteLinkIsBacklink && self->insideSup;
       if (self->footnoteLinkInferred) {
         const bool atBlockStart =
             self->partWordBufferIndex == 0 &&
-            (self->wordsExtractedInBlock + (self->currentTextBlock ? static_cast<int>(self->currentTextBlock->size()) : 0)) == 0;
-        self->footnoteLinkIsBacklink = self->insideEndnoteEntry ||
-                                       (atBlockStart && isEndnoteListMarkerText(self->currentFootnote.number));
+            (self->wordsExtractedInBlock +
+             (self->currentTextBlock ? static_cast<int>(self->currentTextBlock->size()) : 0)) == 0;
+        self->footnoteLinkIsBacklink =
+            self->insideEndnoteEntry || (atBlockStart && isEndnoteListMarkerText(self->currentFootnote.number));
         if (self->footnoteLinkIsBacklink) {
           // Each note starts with a plain bullet. It is written before the link's own style is
           // pushed, so the bullet is not bold, italic or underlined.
@@ -1448,7 +1505,8 @@ void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char*
         }
       }
       self->footnoteLinkStartWordIndex =
-          self->wordsExtractedInBlock + (self->currentTextBlock ? static_cast<int>(self->currentTextBlock->size()) : 0) + 1;
+          self->wordsExtractedInBlock +
+          (self->currentTextBlock ? static_cast<int>(self->currentTextBlock->size()) : 0) + 1;
       if ((roleAttr && (strstr(roleAttr, "doc-noteref") || strstr(roleAttr, "doc-backlink"))) ||
           (epubTypeAttr && (strstr(epubTypeAttr, "noteref") || strstr(epubTypeAttr, "backlink")))) {
         entry.hasBold = true;
@@ -1538,8 +1596,7 @@ void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char*
       self->updateEffectiveInlineStyle();
 
       if (strcmp(name, "li") == 0 && !self->suppressListMarkers) {
-        self->currentTextBlock->addWord("\xe2\x80\xa2", EpdFontFamily::REGULAR,
-                                        false, false, self->visibleTextOffset);
+        self->currentTextBlock->addWord("\xe2\x80\xa2", EpdFontFamily::REGULAR, false, false, self->visibleTextOffset);
         self->listItemBulletOnly = true;
       }
     }
@@ -1693,8 +1750,7 @@ void XMLCALL ChapterHtmlSlimParser::characterData(void* userData, const XML_Char
       self->flushPartWordBuffer();
       self->syntheticCharacterData = false;
       self->endnoteStartWordIndex =
-          self->wordsExtractedInBlock +
-          (self->currentTextBlock ? static_cast<int>(self->currentTextBlock->size()) : 0);
+          self->wordsExtractedInBlock + (self->currentTextBlock ? static_cast<int>(self->currentTextBlock->size()) : 0);
 
       self->inlineStyleStack.pop_back();
       self->updateEffectiveInlineStyle();
@@ -1798,7 +1854,8 @@ void XMLCALL ChapterHtmlSlimParser::characterData(void* userData, const XML_Char
     // chapter/cross-reference links remain untouched.
     if (!self->footnoteLinkInferred && !self->footnoteLinkIsNoteref && !self->footnoteLinkIsBacklink &&
         self->partWordBufferIndex == 0 &&
-        (self->wordsExtractedInBlock + (self->currentTextBlock ? static_cast<int>(self->currentTextBlock->size()) : 0)) == 0 &&
+        (self->wordsExtractedInBlock +
+         (self->currentTextBlock ? static_cast<int>(self->currentTextBlock->size()) : 0)) == 0 &&
         isEndnoteListMarkerText(self->currentFootnote.number)) {
       self->footnoteLinkInferred = true;
       self->footnoteLinkIsBacklink = true;
@@ -2063,6 +2120,9 @@ void XMLCALL ChapterHtmlSlimParser::defaultHandlerExpand(void* userData, const X
 
 void XMLCALL ChapterHtmlSlimParser::endElement(void* userData, const XML_Char* name) {
   auto* self = static_cast<ChapterHtmlSlimParser*>(userData);
+  if (isNumeralExcludedContainer(name) && self->numeralExcludedDepth > 0) {
+    self->numeralExcludedDepth--;
+  }
   if (self->nonVisibleTextDepth > 0) {
     self->nonVisibleTextDepth--;
   }
@@ -2525,11 +2585,63 @@ void ChapterHtmlSlimParser::addLineToPage(std::shared_ptr<TextBlock> line, const
   currentPageNextY += lineHeight;
 }
 
+// A finished block that holds only a roman numeral (I, II, III ...) is a section number: show it bold and
+// centred, whatever the book's own styling is. Kept deliberately narrow so lone letters in prose
+// (a lone "I", an "X" kiss, spelled-out letters, list items, table cells) are left alone:
+//  - the block is a single, non-italic word outside lists, tables, quotes and similar containers;
+//  - clear numerals (II, III, IV, VI ...) always qualify;
+//  - ambiguous ones (I, V, X, XX, XXX) qualify only at the start of the chapter file, or when they
+//    continue the sequence of the previous section numeral (V right after IV).
+void ChapterHtmlSlimParser::applySectionNumeralStyle() {
+  constexpr size_t MAX_WORDS_BEFORE_FIRST_NUMERAL = 15;  // chapter number and title come first
+  const size_t blockWords = currentTextBlock->size();
+  // The block must hold exactly one real word. No-break spaces are stored as " " tokens and do not count.
+  size_t numeralIndex = blockWords;
+  bool singleWord = blockWords > 0 && blockWords <= 4;
+  for (size_t i = 0; singleWord && i < blockWords; ++i) {
+    if (currentTextBlock->getWordAt(i).find_first_not_of(' ') == std::string::npos) continue;
+    if (numeralIndex != blockWords) {
+      singleWord = false;
+    } else {
+      numeralIndex = i;
+    }
+  }
+  if (singleWord && numeralIndex < blockWords && !currentBlockInExcluded &&
+      (currentTextBlock->getWordStyleAt(numeralIndex) & EpdFontFamily::ITALIC) == 0) {
+    bool ambiguous = false;
+    const int value = sectionNumeralValue(currentTextBlock->getWordAt(numeralIndex), ambiguous);
+    if (value > 0) {
+      const bool startsChapter = value == 1 && wordsBeforeCurrentBlock <= MAX_WORDS_BEFORE_FIRST_NUMERAL;
+      const bool continuesSequence = lastSectionNumeral > 0 && value == lastSectionNumeral + 1;
+      if (!ambiguous || startsChapter || continuesSequence) {
+        for (size_t i = 0; i < blockWords; ++i) {
+          currentTextBlock->addWordStyle(i, EpdFontFamily::BOLD);
+        }
+        BlockStyle& style = currentTextBlock->getBlockStyle();
+        style.alignment = CssTextAlign::Center;
+        style.textAlignDefined = true;
+        style.textIndent = 0;
+        style.textIndentDefined = true;
+        // Centre on the page: keep only the smaller of the two side insets on both sides.
+        const int16_t inset = std::min(style.leftInset(), style.rightInset());
+        style.marginLeft = inset;
+        style.marginRight = inset;
+        style.paddingLeft = 0;
+        style.paddingRight = 0;
+        lastSectionNumeral = value;
+      }
+    }
+  }
+  wordsBeforeCurrentBlock += blockWords;
+}
+
 void ChapterHtmlSlimParser::makePages() {
   if (!currentTextBlock) {
     LOG_ERR("EHP", "!! No text block to make pages for !!");
     return;
   }
+
+  applySectionNumeralStyle();
 
   if (!currentPage) {
     currentPage.reset(new Page());

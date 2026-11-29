@@ -129,7 +129,7 @@ class ChapterHtmlSlimParser {
   int footnoteLinkDepth = -1;
   FootnoteEntry currentFootnote = {};
   int currentFootnoteLinkTextLen = 0;
-  std::vector<std::pair<int, FootnoteEntry>> pendingFootnotes;  // <wordIndex, entry>
+  std::vector<std::pair<int, FootnoteEntry>> pendingFootnotes;    // <wordIndex, entry>
   std::vector<std::pair<int, std::string>> pendingInlineAnchors;  // <wordIndex, id> for <a id=...> targets
 
   struct PendingEndnotePage {
@@ -140,16 +140,16 @@ class ChapterHtmlSlimParser {
   };
   std::vector<PendingEndnotePage> pendingEndnotePages;
   bool endnoteFirstLineSeen = false;
-  std::string currentLinkAnchorId;  // id of the open <a>, recorded at its closing tag
+  std::string currentLinkAnchorId;        // id of the open <a>, recorded at its closing tag
   bool footnoteLinkIsNoteref = false;     // open link is a note reference (role/epub:type)
   bool footnoteLinkIsBacklink = false;    // open link is a back-link to the text
   bool insideEndnoteEntry = false;        // current link is inside an explicitly marked endnote entry
-  bool insideSup = false;                  // current content is inside a <sup> element
-  int noLinkDepth = -1;  // >= 0 while inside a heading or contents block: links there stay plain text
+  bool insideSup = false;                 // current content is inside a <sup> element
+  int noLinkDepth = -1;                   // >= 0 while inside a heading or contents block: links there stay plain text
   bool footnoteLinkTextReplaced = false;  // note-reference text already swapped for this link
   bool footnoteLinkInferred = false;      // link has no note labels; role guessed from its position
-  int footnoteLinkStartWordIndex = -1;   // 1-based word position of the open link's first word
-  int endnoteStartFirstWordIndex = -1;   // 1-based word position of the first word of the "Endnote N:" prefix
+  int footnoteLinkStartWordIndex = -1;    // 1-based word position of the open link's first word
+  int endnoteStartFirstWordIndex = -1;    // 1-based word position of the first word of the "Endnote N:" prefix
   int endnoteStartWordIndex = -1;         // word position of the "Endnote N:" prefix of the open entry
   std::string pendingEndnotePrefix;       // "Endnote N: " to write before the next text of an endnote entry
   struct PendingEndnoteBacklink {
@@ -157,8 +157,13 @@ class ChapterHtmlSlimParser {
     std::string href;
   };
   std::vector<PendingEndnoteBacklink> pendingEndnoteBacklinks;  // waiting for the endnote's first laid-out line
-  std::string pendingMalformedNbsp;        // buffered "&nbsp." fragment from malformed EPUB HTML
+  std::string pendingMalformedNbsp;                             // buffered "&nbsp." fragment from malformed EPUB HTML
   int wordsExtractedInBlock = 0;
+  // Section numerals (a block holding only I, II, III ...) are shown bold and centred.
+  int numeralExcludedDepth = 0;         // inside a list, table, quote, etc.: never a section numeral
+  bool currentBlockInExcluded = false;  // the current block received words from such a container
+  size_t wordsBeforeCurrentBlock = 0;   // words in the blocks already finished in this file
+  int lastSectionNumeral = 0;           // value of the last block styled as a section numeral
 
   // Resumable parse state. The one-shot parseAndBuildPages() drives these
   // internally; the incremental section builder drives them across render ticks
@@ -180,6 +185,7 @@ class ChapterHtmlSlimParser {
   void addTableRowSeparator();
   void setCurrentPageVisibleOffset(uint32_t offset);
   void makePages();
+  void applySectionNumeralStyle();
   void completePageForEndnote(std::unique_ptr<Page> page);
   void flushPendingEndnotePages();
   static EpdFontFamily::Style fontStyleForTextDecoration(CssTextDecoration decoration);
@@ -203,8 +209,8 @@ class ChapterHtmlSlimParser {
       const std::function<void(std::unique_ptr<Page>, uint16_t, uint16_t, uint32_t)>& completePageFn,
       const bool embeddedStyle, const std::string& contentBase, const std::string& imageBasePath,
       const uint8_t imageRendering = 0, std::vector<std::string> tocAnchors = {},
-      const std::function<void()>& popupFn = nullptr, const CssParser* cssParser = nullptr,
-      const int16_t blockGap = 0, const bool suppressListMarkers = false)
+      const std::function<void()>& popupFn = nullptr, const CssParser* cssParser = nullptr, const int16_t blockGap = 0,
+      const bool suppressListMarkers = false)
 
       : epub(epub),
         filepath(filepath),

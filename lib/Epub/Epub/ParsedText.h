@@ -104,6 +104,13 @@ class ParsedText {
   EpdFontFamily::Style getWordStyleAt(size_t index) const {
     return index < wordStyles.size() ? wordStyles[index] : EpdFontFamily::REGULAR;
   }
+  const std::string& getWordAt(const size_t index) const { return words[index]; }
+  // Adds style flags (e.g. BOLD) to one word after it was added.
+  void addWordStyle(const size_t index, const EpdFontFamily::Style style) {
+    if (index < wordStyles.size()) {
+      wordStyles[index] = static_cast<EpdFontFamily::Style>(wordStyles[index] | style);
+    }
+  }
   std::string getRubyTextAt(size_t index) const { return index < rubyTexts.size() ? rubyTexts[index] : std::string(); }
   void ensureRubyCapacity();
   void setBlockStyle(const BlockStyle& blockStyle) { this->blockStyle = blockStyle; }
