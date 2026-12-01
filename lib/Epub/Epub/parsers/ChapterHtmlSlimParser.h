@@ -160,10 +160,11 @@ class ChapterHtmlSlimParser {
   std::string pendingMalformedNbsp;                             // buffered "&nbsp." fragment from malformed EPUB HTML
   int wordsExtractedInBlock = 0;
   // Section numerals (a block holding only I, II, III ...) are shown bold and centred.
-  int numeralExcludedDepth = 0;         // inside a list, table, quote, etc.: never a section numeral
-  bool currentBlockInExcluded = false;  // the current block received words from such a container
-  size_t wordsBeforeCurrentBlock = 0;   // words in the blocks already finished in this file
-  int lastSectionNumeral = 0;           // value of the last block styled as a section numeral
+  int numeralExcludedDepth = 0;           // inside a list, table, note, link, etc.: never a section numeral
+  std::vector<bool> numeralExcludeStack;  // per open element: did it raise numeralExcludedDepth?
+  bool currentBlockInExcluded = false;    // the current block received words from such a container
+  size_t wordsBeforeCurrentBlock = 0;     // words in the blocks already finished in this file
+  int lastSectionNumeral = 0;             // value of the last block styled as a section numeral
 
   // Resumable parse state. The one-shot parseAndBuildPages() drives these
   // internally; the incremental section builder drives them across render ticks

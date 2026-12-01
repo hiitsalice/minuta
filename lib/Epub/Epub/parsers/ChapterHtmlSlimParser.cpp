@@ -173,14 +173,30 @@ bool isInternalEpubLink(const char* href) {
   return true;
 }
 
-// Containers whose text is never treated as a section numeral (a numbered list, a table cell, a quote ...).
-static bool isNumeralExcludedContainer(const char* name) {
-  static const char* const kNames[] = {"ul",    "ol", "li", "dl",     "dt",         "dd",    "blockquote", "pre",
-                                       "table", "td", "th", "figure", "figcaption", "aside", "nav"};
+// True when `value` (a space-separated attribute) contains one of the given words.
+static bool attributeHasAny(const char* value, const char* const* words, const size_t count) {
+  if (!value) return false;
+  for (size_t i = 0; i < count; ++i) {
+    if (strstr(value, words[i]) != nullptr) return true;
+  }
+  return false;
+}
+
+// Elements whose text is never treated as a section numeral: list items, table cells, quotes, notes,
+// links (contents entries, note references), superscripts, and anything the book marks as a page
+// break, note or contents entry.
+static bool isNumeralExcludedElement(const char* name, const XML_Char** atts) {
+  static const char* const kNames[] = {"ul", "ol", "li",     "dl",         "dt",    "dd",  "blockquote", "pre", "table",
+                                       "td", "th", "figure", "figcaption", "aside", "nav", "sup",        "sub"};
   for (const char* excluded : kNames) {
     if (strcasecmp(name, excluded) == 0) return true;
   }
-  return false;
+  if (strcasecmp(name, "a") == 0 && getAttribute(atts, "href") != nullptr) return true;
+
+  static const char* const kTypes[] = {"pagebreak", "noteref", "footnote", "endnote", "rearnote", "toc"};
+  static const char* const kRoles[] = {"doc-pagebreak", "doc-noteref", "doc-footnote", "doc-endnote", "doc-toc"};
+  return attributeHasAny(getAttribute(atts, "epub:type"), kTypes, sizeof(kTypes) / sizeof(kTypes[0])) ||
+         attributeHasAny(getAttribute(atts, "role"), kRoles, sizeof(kRoles) / sizeof(kRoles[0]));
 }
 
 // Returns 1..39 when `word` is exactly a roman numeral (optional trailing period), else 0.
@@ -777,7 +793,9 @@ void ChapterHtmlSlimParser::finishTableRow() {
 
 void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char* name, const XML_Char** atts) {
   auto* self = static_cast<ChapterHtmlSlimParser*>(userData);
-  if (isNumeralExcludedContainer(name)) {
+  const bool numeralExcluded = isNumeralExcludedElement(name, atts);
+  self->numeralExcludeStack.push_back(numeralExcluded);
+  if (numeralExcluded) {
     self->numeralExcludedDepth++;
   }
   if (strcasecmp(name, "body") == 0) {
@@ -2120,8 +2138,18 @@ void XMLCALL ChapterHtmlSlimParser::defaultHandlerExpand(void* userData, const X
 
 void XMLCALL ChapterHtmlSlimParser::endElement(void* userData, const XML_Char* name) {
   auto* self = static_cast<ChapterHtmlSlimParser*>(userData);
-  if (isNumeralExcludedContainer(name) && self->numeralExcludedDepth > 0) {
-    self->numeralExcludedDepth--;
+  if (!self->numeralExcludeStack.empty()) {
+    if (self->numeralExcludeStack.back()) {
+      // Text still waiting in the word buffer is flushed further down, after this element is left,
+      // so mark the block now (e.g. the "II" of <a href>II</a>).
+      if (self->partWordBufferIndex > 0) {
+        self->currentBlockInExcluded = true;
+      }
+      if (self->numeralExcludedDepth > 0) {
+        self->numeralExcludedDepth--;
+      }
+    }
+    self->numeralExcludeStack.pop_back();
   }
   if (self->nonVisibleTextDepth > 0) {
     self->nonVisibleTextDepth--;
