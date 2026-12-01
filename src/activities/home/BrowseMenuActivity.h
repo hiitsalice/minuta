@@ -56,6 +56,8 @@ class BrowseMenuActivity final : public UiListActivity {
   int listCount() const override;
   void buildScreen(UiScreen& screen) override;
   void activateIndex(int index) override;
+  void navigateButtons() override;
+  void jumpToAdjacentSection(int direction);
   const char* headerTitle() const override;
   void drawChrome() override;
 };
