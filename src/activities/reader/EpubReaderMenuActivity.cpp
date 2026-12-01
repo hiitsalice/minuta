@@ -247,40 +247,46 @@ void EpubReaderMenuActivity::navigateButtons() {
 }
 
 void EpubReaderMenuActivity::jumpToAdjacentCategory(const int direction) {
-  std::vector<size_t> headers;
+  // Category headings and the standalone Delete Book Cache row are all
+  // top-level destinations for held-button navigation.
+  std::vector<size_t> topLevelRows;
   for (size_t i = 0; i < visibleRows.size(); ++i) {
-    if (visibleRows[i].isCategory) headers.push_back(i);
+    const auto& row = visibleRows[i];
+    if (row.isCategory || (!row.isCategory && menuItems[row.menuIndex].action == MenuAction::DELETE_CACHE))
+      topLevelRows.push_back(i);
   }
-  if (headers.empty()) return;
+  if (topLevelRows.empty()) return;
 
   const int selected = activeNav().selected;
-  size_t target = 0;
+  size_t position = 0;
+  bool selectedIsTopLevel = false;
 
-  if (selected < 0) {
-    target = direction > 0 ? 0 : headers.size() - 1;
+  if (selected < 0 || static_cast<size_t>(selected) >= visibleRows.size()) {
+    position = direction > 0 ? 0 : topLevelRows.size() - 1;
   } else {
-    if (static_cast<size_t>(selected) >= visibleRows.size()) return;
-
-    const Category currentCategory = visibleRows[static_cast<size_t>(selected)].category;
-    size_t position = 0;
-    for (size_t h = 0; h < headers.size(); ++h) {
-      if (visibleRows[headers[h]].category == currentCategory) {
-        position = h;
+    const auto& selectedRow = visibleRows[static_cast<size_t>(selected)];
+    for (size_t i = 0; i < topLevelRows.size(); ++i) {
+      if (topLevelRows[i] == static_cast<size_t>(selected)) {
+        position = i;
+        selectedIsTopLevel = true;
         break;
+      }
+      if (visibleRows[topLevelRows[i]].isCategory &&
+          visibleRows[topLevelRows[i]].category == selectedRow.category) {
+        position = i;
       }
     }
 
-    const bool onHeader = visibleRows[static_cast<size_t>(selected)].isCategory;
-    if (direction < 0 && !onHeader) {
-      // First reach this category's own heading.
-      target = position;
-    } else {
-      // Move to the adjacent category heading, wrapping at either end.
-      target = direction > 0 ? (position + 1) % headers.size() : (position + headers.size() - 1) % headers.size();
+    if (selectedIsTopLevel) {
+      position = direction > 0 ? (position + 1) % topLevelRows.size()
+                               : (position + topLevelRows.size() - 1) % topLevelRows.size();
+    } else if (direction > 0) {
+      position = (position + 1) % topLevelRows.size();
     }
+    // Holding backwards from a child first returns to its own category.
   }
 
-  moveSelectionTo(static_cast<int>(headers[target]));
+  moveSelectionTo(static_cast<int>(topLevelRows[position]));
 }
 
 bool EpubReaderMenuActivity::handleButtons() {
