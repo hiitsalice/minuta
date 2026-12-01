@@ -90,7 +90,6 @@ void SolumTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect, const std
 
   constexpr int coverTextGap = 18;
   constexpr int authorTitleGap = 6;
-  constexpr int titleAuthorGap = 6;
   const int titleTop = tileY + coverHeight + coverTextGap;
   const int authorY = titleTop + titleLineHeight + authorTitleGap;
 
