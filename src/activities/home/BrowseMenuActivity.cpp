@@ -306,6 +306,59 @@ void BrowseMenuActivity::activateIndex(const int index) {
   }
 }
 
+void BrowseMenuActivity::navigateButtons() {
+  const int count = listCount();
+  if (count <= 0) return;
+
+  buttonNavigator.onNextRelease(
+      [this, count] { moveSelectionTo(ButtonNavigator::nextIndex(activeNav().selected, count)); });
+  buttonNavigator.onPreviousRelease(
+      [this, count] { moveSelectionTo(ButtonNavigator::previousIndex(activeNav().selected, count)); });
+
+  buttonNavigator.onNextContinuous([this] { jumpToAdjacentSection(1); });
+  buttonNavigator.onPreviousContinuous([this] { jumpToAdjacentSection(-1); });
+}
+
+void BrowseMenuActivity::jumpToAdjacentSection(const int direction) {
+  // Hidden Features and each section heading are the menu's top-level rows.
+  std::vector<size_t> topLevelRows;
+  for (size_t i = 0; i < visibleRows_.size(); ++i) {
+    if (i == 0 || visibleRows_[i].isSection) topLevelRows.push_back(i);
+  }
+  if (topLevelRows.empty()) return;
+
+  const int selected = activeNav().selected;
+  size_t position = 0;
+  bool selectedIsTopLevel = false;
+
+  if (selected < 0 || static_cast<size_t>(selected) >= visibleRows_.size()) {
+    position = direction > 0 ? 0 : topLevelRows.size() - 1;
+  } else {
+    const auto& selectedRow = visibleRows_[static_cast<size_t>(selected)];
+    for (size_t i = 0; i < topLevelRows.size(); ++i) {
+      if (topLevelRows[i] == static_cast<size_t>(selected)) {
+        position = i;
+        selectedIsTopLevel = true;
+        break;
+      }
+      if (visibleRows_[topLevelRows[i]].isSection &&
+          visibleRows_[topLevelRows[i]].section == selectedRow.section) {
+        position = i;
+      }
+    }
+
+    if (selectedIsTopLevel) {
+      position = direction > 0 ? (position + 1) % topLevelRows.size()
+                               : (position + topLevelRows.size() - 1) % topLevelRows.size();
+    } else if (direction > 0) {
+      position = (position + 1) % topLevelRows.size();
+    }
+    // Holding backwards from a section item first returns to its heading.
+  }
+
+  moveSelectionTo(static_cast<int>(topLevelRows[position]));
+}
+
 void BrowseMenuActivity::buildScreen(UiScreen& screen) {
   // Same 10pt text as the Settings list this menu replaces.
   uiTarget.setFont(fui::GfxRendererTarget::FONT_SMALL, UI_10_FONT_ID);
