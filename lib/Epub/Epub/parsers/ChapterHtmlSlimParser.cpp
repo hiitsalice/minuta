@@ -2772,12 +2772,15 @@ void ChapterHtmlSlimParser::applySectionNumeralStyle() {
       if (!text.empty()) text += ' ';
       text += letters;
     }
-    static const char* const NAMES[] = {"foreword",     "prologue",         "epilogue",         "preface",
-                                        "introduction", "afterword",        "prelude",          "interlude",
-                                        "postscript",   "conclusion",       "appendix",         "dedication",
-                                        "epigraph",     "acknowledgements", "acknowledgments",  "acknowledgement",
-                                        "authors note", "authors notes",    "about the author", "note from the author",
-                                        "glossary",     "bibliography"};
+    static const char* const NAMES[] = {
+        "foreword",           "prologue",         "epilogue",         "preface",
+        "introduction",       "afterword",        "prelude",          "interlude",
+        "postscript",         "conclusion",       "appendix",         "dedication",
+        "epigraph",           "acknowledgements", "acknowledgments",  "acknowledgement",
+        "authors note",       "authors notes",    "about the author", "note from the author",
+        "glossary",           "bibliography",     "copyright",        "copyright page",
+        "title page",         "also by",          "other works",      "praise for",
+        "about the publisher"};
     for (const char* n : NAMES) {
       if (text == n) return true;
     }
@@ -2861,8 +2864,8 @@ void ChapterHtmlSlimParser::applySectionNumeralStyle() {
     } else {
       if (prevBlockWasChapterNumber && !styled && looksLikeTitle()) {
         styleBoldCentred();
-      } else if (!styled && looksLikeTitle() &&
-                 (afterNamedSection || (startsWithBy() && wordsBeforeCurrentBlock <= 40))) {
+      } else if (!styled && looksLikeTitle() && startsWithBy() &&
+                 (afterNamedSection || wordsBeforeCurrentBlock <= 40)) {
         styleCentred();
       }
       prevBlockWasChapterNumber = false;
