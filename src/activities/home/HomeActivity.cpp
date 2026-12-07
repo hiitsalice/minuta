@@ -56,7 +56,14 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
   Rect popupRect;
 
   int progress = 0;
-  const int totalBooks = static_cast<int>(recentBooks.size());
+  const int recentBookCount = static_cast<int>(recentBooks.size());
+  // Solum displays one cover, so only prepare the selected book's thumbnail.
+  // Quartum continues preparing all of its (at most four) visible books.
+  const bool solum = SETTINGS.uiTheme == CrossPointSettings::UI_THEME::SOLUM;
+  const int firstBookIndex =
+      solum && recentBookCount > 0 ? std::clamp(selectorIndex, 0, recentBookCount - 1) : 0;
+  const int endBookIndex = solum ? std::min(firstBookIndex + 1, recentBookCount) : recentBookCount;
+  const int totalBooks = endBookIndex - firstBookIndex;
 
   auto updateLoadingProgress = [&]() {
     if (!showingLoading) {
@@ -68,7 +75,8 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
     GUI.fillPopupProgress(renderer, popupRect, percentage);
   };
 
-  for (RecentBook& book : recentBooks) {
+  for (int bookIndex = firstBookIndex; bookIndex < endBookIndex; ++bookIndex) {
+    RecentBook& book = recentBooks[static_cast<size_t>(bookIndex)];
     if (FsHelpers::hasEpubExtension(book.path)) {
       // EPUB thumbnails use their existing height-specific cache paths.
       if (!book.coverBmpPath.empty()) {
@@ -366,6 +374,7 @@ void HomeActivity::loop() {
         selectorIndex = (selectorIndex - 1 + bookCount) % bookCount;
         coverRendered = false;
         coverBufferStored = false;
+        recentsLoaded = false;
         requestUpdate();
         return;
       }
@@ -374,6 +383,7 @@ void HomeActivity::loop() {
         selectorIndex = (selectorIndex + 1) % bookCount;
         coverRendered = false;
         coverBufferStored = false;
+        recentsLoaded = false;
         requestUpdate();
         return;
       }
