@@ -26,6 +26,7 @@ class EpubReaderMenuActivity final : public UiListActivity {
     SCREENSHOT,
     GO_HOME,
     DELETE_CACHE,
+    TOOL_SHORTCUT,
     DICTIONARY,
     SELECT_DICTIONARY
   };
@@ -55,7 +56,7 @@ class EpubReaderMenuActivity final : public UiListActivity {
   bool handleHomeGesture() override;
 
  private:
-  // Four category rows + sixteen action rows when everything is expanded.
+  // Three category rows + fourteen action rows when everything is expanded.
   static constexpr size_t MAX_MENU_ITEMS = 20;
   freeink::ui::ListItem menuRowItems[MAX_MENU_ITEMS]{};
   std::string selectedDictionaryValue;

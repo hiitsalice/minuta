@@ -160,7 +160,11 @@ void HomeActivity::onEnter() {
   firstRenderDone = false;
 
   const auto& metrics = UITheme::getInstance().getMetrics();
-  loadRecentBooks(metrics.homeRecentBooksCount);
+  const int recentBooksLimit =
+      SETTINGS.uiTheme == CrossPointSettings::UI_THEME::SOLUM
+          ? static_cast<int>(RECENT_BOOKS.getBooks().size())
+          : metrics.homeRecentBooksCount;
+  loadRecentBooks(recentBooksLimit);
 
   const auto base = static_cast<int>(recentBooks.size());
 
@@ -337,27 +341,39 @@ void HomeActivity::loop() {
   }
 
   if (SETTINGS.uiTheme == CrossPointSettings::UI_THEME::SOLUM) {
-    // Solum Home uses the logical front-button roles:
-    // Browse / blank / blank / Read.
-    // MappedInputManager translates these through the user's remapping.
+    const int bookCount = static_cast<int>(recentBooks.size());
+
+    // Solum uses the same logical front-button roles as Quartum:
+    // Browse / Read / Prev / Next.
     if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
       activityManager.goToBrowseMenu();
       return;
     }
 
-    if (mappedInput.wasLongPressed(MappedInputManager::Button::Right, 700)) {
-      switchTheme(MappedInputManager::Button::Right);
+    if (mappedInput.wasLongPressed(MappedInputManager::Button::Confirm, 700)) {
+      switchTheme(MappedInputManager::Button::Confirm);
       return;
     }
 
-    if (mappedInput.wasReleased(MappedInputManager::Button::Right)) {
-      if (!recentBooks.empty()) {
-        onSelectBook(recentBooks[0].path);
+    if (bookCount > 0) {
+      if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
+        selectorIndex = std::clamp(selectorIndex, 0, bookCount - 1);
+        onSelectBook(recentBooks[selectorIndex].path);
+        return;
       }
-      return;
-    }
 
-    // Other logical front-button roles intentionally do nothing here.
+      if (mappedInput.wasReleased(MappedInputManager::Button::Left)) {
+        selectorIndex = (selectorIndex - 1 + bookCount) % bookCount;
+        requestUpdate();
+        return;
+      }
+
+      if (mappedInput.wasReleased(MappedInputManager::Button::Right)) {
+        selectorIndex = (selectorIndex + 1) % bookCount;
+        requestUpdate();
+        return;
+      }
+    }
   }
 
   if (SETTINGS.uiTheme != CrossPointSettings::UI_THEME::SOLUM &&
@@ -439,9 +455,10 @@ void HomeActivity::render(RenderLock&&) {
         [&menuIcons](int index) { return menuIcons[index]; });
   }
 
-  const bool isQuartum = SETTINGS.uiTheme == CrossPointSettings::UI_THEME::QUARTUM;
-  const auto labels = isQuartum ? mappedInput.mapLabels("Menu", tr(STR_HOME_READ), "Prev", "Next")
-                                : mappedInput.mapLabels("Menu", "", "", tr(STR_HOME_READ));
+  const bool isCoverTheme = SETTINGS.uiTheme == CrossPointSettings::UI_THEME::SOLUM ||
+                            SETTINGS.uiTheme == CrossPointSettings::UI_THEME::QUARTUM;
+  const auto labels = isCoverTheme ? mappedInput.mapLabels("Menu", tr(STR_HOME_READ), "Prev", "Next")
+                                   : mappedInput.mapLabels("Menu", "", "", tr(STR_HOME_READ));
   GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
 
   renderer.displayBuffer(cleanInitialRefresh && !firstRenderDone ? HalDisplay::HALF_REFRESH : HalDisplay::FAST_REFRESH);

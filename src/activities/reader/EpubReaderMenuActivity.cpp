@@ -46,10 +46,9 @@ void EpubReaderMenuActivity::rebuildVisibleRows() {
   constexpr size_t NAVIGATION_START = 0;
   constexpr size_t NAVIGATION_END = 4;
   constexpr size_t TOOLS_START = 4;
-  constexpr size_t TOOLS_END = 10;
-  constexpr size_t APPEARANCE_START = 10;
-  constexpr size_t APPEARANCE_END = 13;
-  constexpr size_t DELETE_CACHE_INDEX = 13;  // Stands alone below the groups.
+  constexpr size_t TOOLS_END = 11;
+  constexpr size_t APPEARANCE_START = 11;
+  constexpr size_t APPEARANCE_END = 14;
 
   const auto addCategory = [this](const Category category, const size_t start, const size_t end) {
     const size_t categoryIndex = static_cast<size_t>(category);
@@ -63,7 +62,6 @@ void EpubReaderMenuActivity::rebuildVisibleRows() {
   addCategory(Category::NAVIGATION, NAVIGATION_START, NAVIGATION_END);
   addCategory(Category::TOOLS, TOOLS_START, TOOLS_END);
   addCategory(Category::APPEARANCE, APPEARANCE_START, APPEARANCE_END);
-  visibleRows.push_back({false, Category::APPEARANCE, DELETE_CACHE_INDEX});
 
   buildMenuRowItems();
 }
@@ -90,15 +88,15 @@ void EpubReaderMenuActivity::buildMenuRowItems() {
       item.triangleDown = categoryExpanded[categoryIndex];
     } else {
       const auto action = menuItems[row.menuIndex].action;
-      if (action == MenuAction::DICTIONARY) {
+      if (action == MenuAction::TOOL_SHORTCUT) {
+        item.label = "Tool Shortcut";
+      } else if (action == MenuAction::DICTIONARY) {
         item.label = "Dictionary";
       } else if (action == MenuAction::SELECT_DICTIONARY) {
         item.label = I18N.get(StrId::STR_DICTIONARY_SET);
       } else {
         item.label = I18N.get(menuItems[row.menuIndex].labelId);
       }
-      // Delete Book Cache stands alone in bold, like Hidden Features in the Menu.
-      if (action == MenuAction::DELETE_CACHE) item.bold = true;
     }
 
     item.actionValue = static_cast<int16_t>(i);
@@ -108,7 +106,7 @@ void EpubReaderMenuActivity::buildMenuRowItems() {
 
 void EpubReaderMenuActivity::buildMenuItems(std::vector<MenuItem>& items, bool hasFootnotes, bool hasBookmarks) {
   items.clear();
-  items.reserve(16);
+  items.reserve(14);
 
   (void)hasFootnotes;  // Endnote List is always listed.
   (void)hasBookmarks;  // Highlight List is always listed.
@@ -120,20 +118,18 @@ void EpubReaderMenuActivity::buildMenuItems(std::vector<MenuItem>& items, bool h
   items.push_back({MenuAction::AUTO_PAGE_TURN, StrId::STR_AUTO_TURN_SEC_PER_PAGE});
 
   // Tools
+  items.push_back({MenuAction::TOOL_SHORTCUT, StrId::STR_LOOKUP});
+  items.push_back({MenuAction::DICTIONARY, StrId::STR_LOOKUP});
+  items.push_back({MenuAction::SELECT_DICTIONARY, StrId::STR_DICTIONARY_SET});
   items.push_back({MenuAction::HIGHLIGHT, StrId::STR_HIGHLIGHT});
   items.push_back({MenuAction::HIGHLIGHT_MARKER, StrId::STR_HIGHLIGHT_MARKER});
   items.push_back({MenuAction::BOOKMARKS, StrId::STR_HIGHLIGHT_LIST});
-  items.push_back({MenuAction::DICTIONARY, StrId::STR_LOOKUP});
-  items.push_back({MenuAction::SELECT_DICTIONARY, StrId::STR_DICTIONARY_SET});
   items.push_back({MenuAction::SCREENSHOT, StrId::STR_SCREENSHOT_BUTTON});
 
   // Appearance
   items.push_back({MenuAction::STATUS_BAR, StrId::STR_CUSTOMISE_STATUS_BAR});
   items.push_back({MenuAction::TEXT_SETTINGS, StrId::STR_TEXT_SETTINGS});
   items.push_back({MenuAction::ROTATE_SCREEN, StrId::STR_ORIENTATION});
-
-  // Stands alone
-  items.push_back({MenuAction::DELETE_CACHE, StrId::STR_DELETE_CACHE});
 }
 
 void EpubReaderMenuActivity::closeCancelled() {
@@ -173,6 +169,18 @@ void EpubReaderMenuActivity::activateIndex(const int index) {
   }
 
   const auto selectedAction = menuItems[row.menuIndex].action;
+
+  if (selectedAction == MenuAction::TOOL_SHORTCUT) {
+    const uint8_t current = SETTINGS.readerToolShortcut < CrossPointSettings::READER_TOOL_SHORTCUT_COUNT
+                                ? SETTINGS.readerToolShortcut
+                                : static_cast<uint8_t>(CrossPointSettings::READER_TOOL_DICTIONARY);
+    SETTINGS.readerToolShortcut =
+        static_cast<uint8_t>((current + 1) % CrossPointSettings::READER_TOOL_SHORTCUT_COUNT);
+    SETTINGS.saveToFile();
+    buildMenuRowItems();
+    requestUpdate();
+    return;
+  }
 
   if (selectedAction == MenuAction::ROTATE_SCREEN) {
     pendingOrientation = (pendingOrientation + 1) % static_cast<int>(orientationLabels.size());
@@ -247,13 +255,10 @@ void EpubReaderMenuActivity::navigateButtons() {
 }
 
 void EpubReaderMenuActivity::jumpToAdjacentCategory(const int direction) {
-  // Category headings and the standalone Delete Book Cache row are all
-  // top-level destinations for held-button navigation.
+  // Category headings are the top-level destinations for held-button navigation.
   std::vector<size_t> topLevelRows;
   for (size_t i = 0; i < visibleRows.size(); ++i) {
-    const auto& row = visibleRows[i];
-    if (row.isCategory || (!row.isCategory && menuItems[row.menuIndex].action == MenuAction::DELETE_CACHE))
-      topLevelRows.push_back(i);
+    if (visibleRows[i].isCategory) topLevelRows.push_back(i);
   }
   if (topLevelRows.empty()) return;
 
@@ -290,6 +295,13 @@ void EpubReaderMenuActivity::jumpToAdjacentCategory(const int direction) {
 }
 
 bool EpubReaderMenuActivity::handleButtons() {
+  if (mappedInput.wasLongPressed(MappedInputManager::Button::Back, 700)) {
+    if (selectedRow) *selectedRow = nav.selected;
+    setResult(MenuResult{static_cast<int>(MenuAction::DELETE_CACHE), pendingOrientation, selectedPageTurnOption});
+    finish();
+    return true;
+  }
+
   if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
     closeCancelled();
     return true;
@@ -331,7 +343,11 @@ void EpubReaderMenuActivity::buildScreen(UiScreen& screen) {
 
     const auto action = menuItems[row.menuIndex].action;
 
-    if (action == MenuAction::HIGHLIGHT_MARKER) {
+    if (action == MenuAction::TOOL_SHORTCUT) {
+      static constexpr const char* TOOL_SHORTCUT_LABELS[] = {"Dictionary", "Highlight", "Screenshot"};
+      const uint8_t shortcut = SETTINGS.readerToolShortcut < 3 ? SETTINGS.readerToolShortcut : 0;
+      menuRowItems[i].value = TOOL_SHORTCUT_LABELS[shortcut];
+    } else if (action == MenuAction::HIGHLIGHT_MARKER) {
       menuRowItems[i].value = SETTINGS.highlightMarkerEnabled ? "On" : "Off";
     } else if (action == MenuAction::ROTATE_SCREEN) {
       menuRowItems[i].value = I18N.get(orientationLabels[pendingOrientation]);

@@ -116,6 +116,14 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // UI Theme
   enum UI_THEME { SOLUM = 0, QUARTUM = 1 };
 
+  // Reader's Hold SELECT tool shortcut.
+  enum READER_TOOL_SHORTCUT {
+    READER_TOOL_DICTIONARY = 0,
+    READER_TOOL_HIGHLIGHT = 1,
+    READER_TOOL_SCREENSHOT = 2,
+    READER_TOOL_SHORTCUT_COUNT
+  };
+
   // Image rendering in EPUB reader
   enum IMAGE_RENDERING { IMAGES_DISPLAY = 0, IMAGES_PLACEHOLDER = 1, IMAGES_SUPPRESS = 2, IMAGE_RENDERING_COUNT };
 
@@ -189,6 +197,8 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   char sdFontFamilyName[32] = "";
   // Dictionary folder name under /dictionaries (empty = no dictionary)
   char dictionaryName[32] = "";
+  // Tool invoked by holding SELECT in the reader (Dictionary, Highlight, Screenshot).
+  uint8_t readerToolShortcut = READER_TOOL_DICTIONARY;
   // Show hidden files/directories (starting with '.') in the file browser (0 = hidden, 1 = show)
   uint8_t showHiddenFiles = 0;
   // Remove a book from the Recent Books list when its End-of-Book screen is reached (0 = off, 1 = on)

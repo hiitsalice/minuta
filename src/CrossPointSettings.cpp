@@ -101,6 +101,7 @@ void CrossPointSettings::toJson(JsonDocument& doc) const {
   if (dictionaryName[0] != '\0') {
     doc["dictionaryName"] = dictionaryName;
   }
+  doc["readerToolShortcut"] = readerToolShortcut;
 
   // Minuta contains only English, but the stored code remains for settings-file
   // compatibility with existing installations.
@@ -305,6 +306,10 @@ bool CrossPointSettings::fromJson(JsonVariantConst doc) {
   }
   // Dictionary folder name — uses dynamic getter/setter in SettingsList, load manually
   copyToField(dictionaryName, doc["dictionaryName"] | "", sizeof(dictionaryName));
+  readerToolShortcut = clamp(
+      doc["readerToolShortcut"] | static_cast<uint8_t>(READER_TOOL_DICTIONARY),
+      static_cast<uint8_t>(READER_TOOL_SHORTCUT_COUNT),
+      static_cast<uint8_t>(READER_TOOL_DICTIONARY));
 
   // Language -- stored as code string for stability across enum reorders.
   if (doc["language"].is<const char*>()) {

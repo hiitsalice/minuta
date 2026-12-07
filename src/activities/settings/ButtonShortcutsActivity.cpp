@@ -20,6 +20,7 @@ struct Entry {
   const char* text;
   const char* boldTail;
   bool currentTheme = false;
+  bool currentToolShortcut = false;
 };
 
 constexpr Entry kGeneral[] = {
@@ -34,10 +35,11 @@ constexpr Entry kLibrary[] = {{1, "Hold MENU", nullptr},
                               {2, "Delete file |", " No prompt"}};
 constexpr Entry kRecent[] = {{1, "Hold SELECT", nullptr}, {2, "Remove from list |", " No prompt"}};
 constexpr Entry kReader[] = {
-    {1, "Hold BACK", nullptr},           {2, "To main menu", nullptr},   {1, "Hold SELECT", nullptr},
-    {2, "Use Dictionary", nullptr},      {1, "Hold LEFT", nullptr},      {2, "Use Highlight", nullptr},
-    {1, "Hold RIGHT", nullptr},          {2, "Use Screenshot", nullptr}, {1, "Hold UP", nullptr},
-    {2, "To previous chapter", nullptr}, {1, "Hold DOWN", nullptr},      {2, "To next chapter", nullptr}};
+    {1, "Hold BACK", nullptr},           {2, "To main menu", nullptr},     {1, "Hold SELECT", nullptr},
+    {2, "Use Tool Shortcut |", nullptr, false, true}, {1, "Hold LEFT", nullptr}, {2, "Use Highlight", nullptr},
+    {1, "Hold RIGHT", nullptr},          {2, "Use Screenshot", nullptr},   {1, "Hold UP", nullptr},
+    {2, "To previous chapter", nullptr}, {1, "Hold DOWN", nullptr},         {2, "To next chapter", nullptr}};
+constexpr Entry kReaderMenu[] = {{1, "Hold BACK", nullptr}, {2, "Delete Book Cache", nullptr}};
 constexpr Entry kHighlight[] = {{1, "Hold SELECT", nullptr}, {2, "Delete highlight |", " No prompt"}};
 constexpr Entry kDictionary[] = {{1, "Hold SELECT on word beside - or \xE2\x80\x93 or \xE2\x80\x94", nullptr},
                                  {2, "Select the compound expression", nullptr}};
@@ -56,6 +58,7 @@ constexpr SectionDef kSections[] = {
     {"Library", kLibrary, static_cast<int>(std::size(kLibrary))},
     {"Recent Book(s)", kRecent, static_cast<int>(std::size(kRecent))},
     {"Reader", kReader, static_cast<int>(std::size(kReader))},
+    {"Reader Menu", kReaderMenu, static_cast<int>(std::size(kReaderMenu))},
     {"Highlight List", kHighlight, static_cast<int>(std::size(kHighlight))},
     {"Dictionary", kDictionary, static_cast<int>(std::size(kDictionary))},
     {"Wi-Fi Networks", kWifi, static_cast<int>(std::size(kWifi))},
@@ -92,6 +95,10 @@ void ButtonShortcutsActivity::rebuildRows() {
       if (e.currentTheme) {
         const char* themeName = SETTINGS.uiTheme == CrossPointSettings::UI_THEME::QUARTUM ? "Quartum" : "Solum";
         boldTail = std::string(" ") + themeName;
+      } else if (e.currentToolShortcut) {
+        static constexpr const char* TOOL_SHORTCUT_NAMES[] = {"Dictionary", "Highlight", "Screenshot"};
+        const uint8_t shortcut = SETTINGS.readerToolShortcut < 3 ? SETTINGS.readerToolShortcut : 0;
+        boldTail = std::string(" ") + TOOL_SHORTCUT_NAMES[shortcut];
       }
       rows_.push_back({e.level == 1 ? Level::Trigger : Level::Action, s, e.text, boldTail});
     }

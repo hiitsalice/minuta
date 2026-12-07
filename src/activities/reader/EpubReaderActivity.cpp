@@ -493,10 +493,26 @@ void EpubReaderActivity::loop() {
       mappedInput.wasLongPressed(MappedInputManager::Button::Confirm, ReaderUtils::BOOKMARK_HOLD_MS);
   const bool confirmReleased = mappedInput.wasReleased(MappedInputManager::Button::Confirm);
   if (!infoScreenShown) {
-    // Fixed hold shortcuts: Select = dictionary, Left = highlight, Right = screenshot.
-    // (Holding the side Up/Down buttons still skips chapters via detectPageTurn.)
+    // Hold SELECT runs the configurable Tool Shortcut; Left and Right keep
+    // their dedicated Highlight and Screenshot shortcuts.
     if (confirmLongPressed) {
-      openDictionaryWordSelect();
+      switch (SETTINGS.readerToolShortcut) {
+        case CrossPointSettings::READER_TOOL_HIGHLIGHT:
+          openHighlightWordSelect();
+          break;
+        case CrossPointSettings::READER_TOOL_SCREENSHOT: {
+          {
+            RenderLock lock;
+            pendingScreenshot = true;
+          }
+          requestUpdate();
+          break;
+        }
+        case CrossPointSettings::READER_TOOL_DICTIONARY:
+        default:
+          openDictionaryWordSelect();
+          break;
+      }
       return;
     }
     if (mappedInput.wasLongPressed(MappedInputManager::Button::Left, ReaderUtils::BOOKMARK_HOLD_MS)) {
