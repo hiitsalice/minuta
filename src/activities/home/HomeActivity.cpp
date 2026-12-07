@@ -364,12 +364,16 @@ void HomeActivity::loop() {
 
       if (mappedInput.wasReleased(MappedInputManager::Button::Left)) {
         selectorIndex = (selectorIndex - 1 + bookCount) % bookCount;
+        coverRendered = false;
+        coverBufferStored = false;
         requestUpdate();
         return;
       }
 
       if (mappedInput.wasReleased(MappedInputManager::Button::Right)) {
         selectorIndex = (selectorIndex + 1) % bookCount;
+        coverRendered = false;
+        coverBufferStored = false;
         requestUpdate();
         return;
       }

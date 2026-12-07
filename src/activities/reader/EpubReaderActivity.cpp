@@ -845,10 +845,10 @@ void EpubReaderActivity::onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction 
     case EpubReaderMenuActivity::MenuAction::DELETE_CACHE: {
       {
         RenderLock lock;
-        if (epub && section) {
-          uint16_t backupSpine = currentSpineIndex;
-          uint16_t backupPage = section->currentPage;
-          uint16_t backupPageCount = section->pageCount;
+        if (epub) {
+          const int backupSpine = currentSpineIndex;
+          const int backupPage = section ? section->currentPage : nextPageNumber;
+          const int backupPageCount = section ? section->pageCount : cachedChapterTotalPageCount;
           section.reset();
           epub->clearCache();
           epub->setupCacheDir();
