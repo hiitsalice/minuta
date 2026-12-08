@@ -393,10 +393,21 @@ void BrowseMenuActivity::buildScreen(UiScreen& screen) {
   props.rowHeight = static_cast<int16_t>(metrics.listRowHeight);
   props.rowGap = 0;
   props.valueInset = 3;  // air between the value and the row edge
-  // Labels and values share one size, left-aligned like the Settings list.
+  // Keep the theme's standard 8px row inset, then centre only Hidden Features.
+  constexpr int16_t kListSidePadding = 8;
+  props.sidePadding = kListSidePadding;
   props.labelText = screen.theme().smallText;
   props.labelText.maxLines = 2;
   props.labelText.lineGap = 6;
+  for (size_t i = 0; i < visibleRows_.size(); ++i) {
+    if (visibleRows_[i].isSection || visibleRows_[i].entry != Entry::HiddenFeatures) continue;
+    auto labelStyle = props.labelText;
+    labelStyle.bold = rowItems_[i].bold;
+    const int16_t labelWidth = uiTarget.measureText(labelStyle.font, rowItems_[i].label, labelStyle).width;
+    const int16_t availableWidth = static_cast<int16_t>(renderer.getScreenWidth() - kListSidePadding * 2);
+    const int16_t offset = static_cast<int16_t>((availableWidth - labelWidth) / 2);
+    rowItems_[i].labelXOffset = offset > 0 ? offset : 0;
+  }
   syncListViewport(screen, props);
   screen.list(props);
 }

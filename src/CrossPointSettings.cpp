@@ -89,6 +89,8 @@ void CrossPointSettings::toJson(JsonDocument& doc) const {
   doc["frontButtonConfirm"] = frontButtonConfirm;
   doc["frontButtonLeft"] = frontButtonLeft;
   doc["frontButtonRight"] = frontButtonRight;
+  // Reader orientation is a reader-only preference, not a SettingsList entry.
+  doc["orientation"] = orientation;
   // Font family and size — both use dynamic getter/setters in SettingsList (the
   // option lists depend on the SD font registry), so the generic loop skips them.
   doc["fontFamily"] = fontFamily;
@@ -277,6 +279,12 @@ bool CrossPointSettings::fromJson(JsonVariantConst doc) {
   frontButtonRight =
       clamp(doc["frontButtonRight"] | (uint8_t)FRONT_HW_RIGHT, FRONT_BUTTON_HARDWARE_COUNT, FRONT_HW_RIGHT);
   validateFrontButtonMapping(s);
+
+  // Reader orientation defaults to Portrait and is stored separately from the
+  // SettingsList because it is only changed from the reader menu.
+  const uint8_t storedOrientation = doc["orientation"] | static_cast<uint8_t>(PORTRAIT);
+  orientation = clamp(storedOrientation, static_cast<uint8_t>(ORIENTATION_COUNT), static_cast<uint8_t>(PORTRAIT));
+  if (storedOrientation >= ORIENTATION_COUNT) needsResave = true;
 
   // Reader font size — an actual point size since 1.5. Files written by 1.4 and
   // earlier hold the old SMALL/MEDIUM/LARGE/EXTRA_LARGE slot in 0..3; no font is
