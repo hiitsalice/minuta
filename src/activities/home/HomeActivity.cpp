@@ -419,6 +419,12 @@ void HomeActivity::render(RenderLock&&) {
   const auto pageWidth = renderer.getScreenWidth();
   const auto pageHeight = renderer.getScreenHeight();
 
+  // Clear the previous activity's framebuffer before any loading UI is drawn.
+  // In particular, the reader may have left a landscape frame behind. Home is
+  // already rendered in portrait by ActivityManager, so loading progress must
+  // never be drawn over that stale reader frame.
+  renderer.clearScreen();
+
   // Generate missing cover thumbnails before drawing the first home frame.
   // This prevents a newly indexed book from showing an incomplete cover
   // until the user leaves and returns to Home.
@@ -427,7 +433,6 @@ void HomeActivity::render(RenderLock&&) {
     loadRecentCovers(metrics.homeCoverHeight);
   }
 
-  renderer.clearScreen();
   bool bufferRestored = coverBufferStored && restoreCoverBuffer();
 
   GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.homeTopPadding - metrics.topPadding},
