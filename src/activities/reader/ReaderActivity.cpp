@@ -72,7 +72,9 @@ void ReaderActivity::onEnter() {
 void ReaderActivity::onExit() {
   Activity::onExit();
 
-  renderer.setOrientation(GfxRenderer::Orientation::Portrait);
+  // Leave the current reader orientation in place until ActivityManager renders
+  // the destination activity. Its render path switches non-reader screens to
+  // Portrait, avoiding a visible rotation flash during the exit transition.
   APP_STATE.readerActivityLoadCount = 0;
   APP_STATE.saveToFile();
 
