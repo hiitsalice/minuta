@@ -66,6 +66,11 @@ class ActivityManager {
   // This variable must only be set by the main loop, to avoid race conditions
   std::atomic<bool> requestedUpdate{false};
 
+  // Orientation the previous frame was drawn in. The render task records it just before applying the orientation of
+  // the activity about to render: until that activity's own first frame reaches the panel, the panel still shows the
+  // old screen in the old orientation. Only the render task writes it.
+  GfxRenderer::Orientation previousRenderOrientation_ = GfxRenderer::Orientation::Portrait;
+
  public:
   explicit ActivityManager(GfxRenderer& renderer, MappedInputManager& mappedInput)
       : renderer(renderer), mappedInput(mappedInput), renderingMutex(xSemaphoreCreateMutex()) {
@@ -114,6 +119,9 @@ class ActivityManager {
   // Trigger a render and block until it completes.
   // Must NOT be called from the render task or while holding a RenderLock.
   void requestUpdateAndWait();
+
+  // Orientation of the screen being replaced. Call from render() only.
+  GfxRenderer::Orientation previousRenderOrientation() const { return previousRenderOrientation_; }
 };
 
 extern ActivityManager activityManager;  // singleton, to be defined in main.cpp

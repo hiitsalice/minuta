@@ -59,6 +59,8 @@ void ActivityManager::renderTaskLoop() {
       // Minuta always uses the X4's normal display polarity.
       display.setInverted(false);
 
+      previousRenderOrientation_ = renderer.getOrientation();
+
       // Only the reader and its word-selection overlays use reader orientation.
       if (currentActivity->usesReaderOrientation()) {
         ReaderUtils::applyOrientation(renderer, SETTINGS.orientation);

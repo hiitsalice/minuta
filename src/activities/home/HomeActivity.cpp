@@ -60,12 +60,22 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
   // Solum displays one cover, so only prepare the selected book's thumbnail.
   // Quartum continues preparing all of its (at most four) visible books.
   const bool solum = SETTINGS.uiTheme == CrossPointSettings::UI_THEME::SOLUM;
-  const int firstBookIndex =
-      solum && recentBookCount > 0 ? std::clamp(selectorIndex, 0, recentBookCount - 1) : 0;
+  const int firstBookIndex = solum && recentBookCount > 0 ? std::clamp(selectorIndex, 0, recentBookCount - 1) : 0;
   const int endBookIndex = solum ? std::min(firstBookIndex + 1, recentBookCount) : recentBookCount;
   const int totalBooks = endBookIndex - firstBookIndex;
 
+  // Home is drawn in portrait, but the loading popup reaches the panel before Home's first frame. When a rotated
+  // reader is being replaced, draw the popup in that screen's orientation, over the reader page that is still on
+  // screen, so the exit stays upright until Home's own frame replaces it.
+  const auto homeOrientation = renderer.getOrientation();
+  const auto panelOrientation = activityManager.previousRenderOrientation();
+  const bool panelRotated = panelOrientation != homeOrientation;
+
   auto updateLoadingProgress = [&]() {
+    if (panelRotated) {
+      renderer.setOrientation(panelOrientation);
+    }
+
     if (!showingLoading) {
       showingLoading = true;
       popupRect = GUI.drawPopup(renderer, tr(STR_LOADING_POPUP));
@@ -73,6 +83,10 @@ void HomeActivity::loadRecentCovers(int coverHeight) {
 
     const int percentage = 10 + (progress * 90 / totalBooks);
     GUI.fillPopupProgress(renderer, popupRect, percentage);
+
+    if (panelRotated) {
+      renderer.setOrientation(homeOrientation);
+    }
   };
 
   for (int bookIndex = firstBookIndex; bookIndex < endBookIndex; ++bookIndex) {
@@ -168,10 +182,9 @@ void HomeActivity::onEnter() {
   firstRenderDone = false;
 
   const auto& metrics = UITheme::getInstance().getMetrics();
-  const int recentBooksLimit =
-      SETTINGS.uiTheme == CrossPointSettings::UI_THEME::SOLUM
-          ? static_cast<int>(RECENT_BOOKS.getBooks().size())
-          : metrics.homeRecentBooksCount;
+  const int recentBooksLimit = SETTINGS.uiTheme == CrossPointSettings::UI_THEME::SOLUM
+                                   ? static_cast<int>(RECENT_BOOKS.getBooks().size())
+                                   : metrics.homeRecentBooksCount;
   loadRecentBooks(recentBooksLimit);
 
   const auto base = static_cast<int>(recentBooks.size());
@@ -419,12 +432,6 @@ void HomeActivity::render(RenderLock&&) {
   const auto pageWidth = renderer.getScreenWidth();
   const auto pageHeight = renderer.getScreenHeight();
 
-  // Clear the previous activity's framebuffer before any loading UI is drawn.
-  // In particular, the reader may have left a landscape frame behind. Home is
-  // already rendered in portrait by ActivityManager, so loading progress must
-  // never be drawn over that stale reader frame.
-  renderer.clearScreen();
-
   // Generate missing cover thumbnails before drawing the first home frame.
   // This prevents a newly indexed book from showing an incomplete cover
   // until the user leaves and returns to Home.
@@ -433,6 +440,8 @@ void HomeActivity::render(RenderLock&&) {
     loadRecentCovers(metrics.homeCoverHeight);
   }
 
+  // Drop whatever the loading popup (or the previous screen) left in the framebuffer before drawing Home.
+  renderer.clearScreen();
   bool bufferRestored = coverBufferStored && restoreCoverBuffer();
 
   GUI.drawHeader(renderer, Rect{0, metrics.topPadding, pageWidth, metrics.homeTopPadding - metrics.topPadding},
