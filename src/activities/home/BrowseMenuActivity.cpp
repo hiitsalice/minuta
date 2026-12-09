@@ -221,6 +221,15 @@ const SettingInfo* BrowseMenuActivity::settingFor(const Entry entry) const {
   return it == allSettings_.end() ? nullptr : &*it;
 }
 
+void BrowseMenuActivity::onEnter() {
+  UiListActivity::onEnter();
+  if (!mainMenuOpen_) {
+    nav.selected = 7;
+    nav.follow(listCount());
+    requestUpdate();
+  }
+}
+
 int BrowseMenuActivity::listCount() const { return static_cast<int>(visibleRows_.size()); }
 
 const char* BrowseMenuActivity::headerTitle() const { return mainMenuOpen_ ? "Main Menu" : "Menu"; }
@@ -235,6 +244,8 @@ void BrowseMenuActivity::onBackButton() {
   rebuildVisibleRows();
   rebuildRowItems();
   nav.reset();
+  nav.selected = 7;
+  nav.follow(listCount());
   requestUpdate();
 }
 
