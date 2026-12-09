@@ -89,14 +89,7 @@ void BrowseMenuActivity::rebuildVisibleRows() {
   visibleRows_.clear();
 
   if (!mainMenuOpen_) {
-    // Preserve the outer menu's original vertical placement: its three lines
-    // occupy rows 8, 9 and 10 of the inner menu.
-    for (int i = 0; i < 7; ++i) {
-      VisibleRow spacer;
-      spacer.entry = Entry::Spacer;
-      visibleRows_.push_back(spacer);
-    }
-    for (const Entry entry : {Entry::Settings, Entry::HiddenFeatures, Entry::Note}) {
+    for (const Entry entry : {Entry::Settings, Entry::HiddenFeatures}) {
       VisibleRow row;
       row.entry = entry;
       visibleRows_.push_back(row);
@@ -146,9 +139,6 @@ void BrowseMenuActivity::rebuildRowItems() {
         case Entry::Settings:
           item.label = "Settings";
           item.bold = true;
-          break;
-        case Entry::Note:
-          item.label = "(Please check it out)";
           break;
         case Entry::HiddenFeatures:
           item.label = I18N.get(StrId::STR_BUTTON_SHORTCUTS);
@@ -224,7 +214,7 @@ const SettingInfo* BrowseMenuActivity::settingFor(const Entry entry) const {
 void BrowseMenuActivity::onEnter() {
   UiListActivity::onEnter();
   if (!mainMenuOpen_) {
-    nav.selected = 7;
+    nav.selected = 0;
     nav.follow(listCount());
     requestUpdate();
   }
@@ -232,7 +222,7 @@ void BrowseMenuActivity::onEnter() {
 
 int BrowseMenuActivity::listCount() const { return static_cast<int>(visibleRows_.size()); }
 
-const char* BrowseMenuActivity::headerTitle() const { return mainMenuOpen_ ? "Main Menu" : "Menu"; }
+const char* BrowseMenuActivity::headerTitle() const { return mainMenuOpen_ ? "Settings" : "Menu"; }
 
 void BrowseMenuActivity::onBackButton() {
   if (!mainMenuOpen_) {
@@ -241,10 +231,11 @@ void BrowseMenuActivity::onBackButton() {
   }
 
   mainMenuOpen_ = false;
+  for (int i = 0; i < SECTION_COUNT; ++i) sectionExpanded_[i] = false;
   rebuildVisibleRows();
   rebuildRowItems();
   nav.reset();
-  nav.selected = 7;
+  nav.selected = 0;
   nav.follow(listCount());
   requestUpdate();
 }
@@ -292,9 +283,8 @@ void BrowseMenuActivity::openSleepTimeoutPicker() {
 }
 
 void BrowseMenuActivity::onRowAction(const fui::ActionEvent& event) {
-  // Only Settings and Hidden Features are focusable. The seven leading rows
-  // are positional spacers and the final explanatory line is informational.
-  if (!mainMenuOpen_ && (event.value < 7 || event.value > 8)) return;
+  // The outer menu contains only its two selectable rows.
+  if (!mainMenuOpen_ && (event.value < 0 || event.value > 1)) return;
   UiListActivity::onRowAction(event);
 }
 
@@ -341,7 +331,6 @@ void BrowseMenuActivity::activateIndex(const int index) {
     case Entry::Spacer:
     case Entry::Settings:
     case Entry::HiddenFeatures:
-    case Entry::Note:
       break;
     case Entry::Library:
       activityManager.pushActivity(std::make_unique<FileBrowserActivity>(renderer, mappedInput));
@@ -385,10 +374,10 @@ void BrowseMenuActivity::navigateButtons() {
   if (count <= 0) return;
 
   if (!mainMenuOpen_) {
-    buttonNavigator.onNextRelease([this] { moveSelectionTo(activeNav().selected == 7 ? 8 : 7); });
-    buttonNavigator.onPreviousRelease([this] { moveSelectionTo(activeNav().selected == 7 ? 8 : 7); });
-    buttonNavigator.onNextContinuous([this] { moveSelectionTo(activeNav().selected == 7 ? 8 : 7); });
-    buttonNavigator.onPreviousContinuous([this] { moveSelectionTo(activeNav().selected == 7 ? 8 : 7); });
+    buttonNavigator.onNextRelease([this] { moveSelectionTo(activeNav().selected == 0 ? 1 : 0); });
+    buttonNavigator.onPreviousRelease([this] { moveSelectionTo(activeNav().selected == 0 ? 1 : 0); });
+    buttonNavigator.onNextContinuous([this] { moveSelectionTo(activeNav().selected == 0 ? 1 : 0); });
+    buttonNavigator.onPreviousContinuous([this] { moveSelectionTo(activeNav().selected == 0 ? 1 : 0); });
     return;
   }
 
@@ -404,7 +393,7 @@ void BrowseMenuActivity::navigateButtons() {
 void BrowseMenuActivity::jumpToAdjacentSection(const int direction) {
   if (!mainMenuOpen_) {
     const int selected = activeNav().selected;
-    moveSelectionTo(selected == 7 ? 8 : 7);
+    moveSelectionTo(selected == 0 ? 1 : 0);
     return;
   }
 
