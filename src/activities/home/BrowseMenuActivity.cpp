@@ -311,8 +311,6 @@ void BrowseMenuActivity::activateIndex(const int index) {
       rebuildVisibleRows();
       rebuildRowItems();
       nav.reset();
-      nav.selected = 7;
-      nav.follow(listCount());
       requestUpdate();
     } else if (row.entry == Entry::HiddenFeatures) {
       const auto saveAndRefresh = [this](const ActivityResult&) {
