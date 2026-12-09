@@ -8,7 +8,7 @@
 #include "activities/UiListActivity.h"
 
 // Menu opened from Solum/Quartum's "Browse" button. The root contains only
-// Settings and Hidden Features; Settings opens the collapsible sections.
+// Files & Settings and Hidden Features; Files & Settings opens the collapsible sections.
 class BrowseMenuActivity final : public UiListActivity {
  public:
   explicit BrowseMenuActivity(GfxRenderer& renderer, MappedInputManager& mappedInput);
