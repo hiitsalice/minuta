@@ -15,8 +15,10 @@ class BrowseMenuActivity final : public UiListActivity {
 
  private:
   enum class Entry : uint8_t {
-    MainMenu,
+    Spacer,
+    Settings,
     HiddenFeatures,
+    Note,
     Library,
     SdFirmwareUpdate,
     RecentBooks,
@@ -34,7 +36,7 @@ class BrowseMenuActivity final : public UiListActivity {
   struct VisibleRow {
     bool isSection = false;
     int section = 0;  // index into kSections (section rows and their entries)
-    Entry entry = Entry::HiddenFeatures;
+    Entry entry = Entry::Spacer;
   };
 
   static constexpr int SECTION_COUNT = 5;
@@ -57,6 +59,7 @@ class BrowseMenuActivity final : public UiListActivity {
   int listCount() const override;
   void buildScreen(UiScreen& screen) override;
   void activateIndex(int index) override;
+  void onRowAction(const freeink::ui::ActionEvent& event) override;
   void onBackButton() override;
   void navigateButtons() override;
   void jumpToAdjacentSection(int direction);
