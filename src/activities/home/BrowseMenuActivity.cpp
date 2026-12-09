@@ -89,9 +89,16 @@ void BrowseMenuActivity::rebuildVisibleRows() {
   visibleRows_.clear();
 
   if (!mainMenuOpen_) {
-    for (int entry = static_cast<int>(Entry::MainMenu); entry <= static_cast<int>(Entry::HiddenFeatures); ++entry) {
+    // Preserve the outer menu's original vertical placement: its three lines
+    // occupy rows 8, 9 and 10 of the inner menu.
+    for (int i = 0; i < 7; ++i) {
+      VisibleRow spacer;
+      spacer.entry = Entry::Spacer;
+      visibleRows_.push_back(spacer);
+    }
+    for (const Entry entry : {Entry::Settings, Entry::HiddenFeatures, Entry::Note}) {
       VisibleRow row;
-      row.entry = static_cast<Entry>(entry);
+      row.entry = entry;
       visibleRows_.push_back(row);
     }
     return;
@@ -133,9 +140,15 @@ void BrowseMenuActivity::rebuildRowItems() {
       item.triangleDown = sectionExpanded_[row.section];
     } else {
       switch (row.entry) {
-        case Entry::MainMenu:
-          item.label = "Main Menu";
+        case Entry::Spacer:
+          item.label = "";
+          break;
+        case Entry::Settings:
+          item.label = "Settings";
           item.bold = true;
+          break;
+        case Entry::Note:
+          item.label = "(Please check it out)";
           break;
         case Entry::HiddenFeatures:
           item.label = I18N.get(StrId::STR_BUTTON_SHORTCUTS);
@@ -267,6 +280,13 @@ void BrowseMenuActivity::openSleepTimeoutPicker() {
       });
 }
 
+void BrowseMenuActivity::onRowAction(const fui::ActionEvent& event) {
+  // Only Settings and Hidden Features are focusable. The seven leading rows
+  // are positional spacers and the final explanatory line is informational.
+  if (!mainMenuOpen_ && (event.value < 7 || event.value > 8)) return;
+  UiListActivity::onRowAction(event);
+}
+
 void BrowseMenuActivity::activateIndex(const int index) {
   if (index < 0 || static_cast<size_t>(index) >= visibleRows_.size()) return;
 
@@ -275,11 +295,13 @@ void BrowseMenuActivity::activateIndex(const int index) {
 
   const auto row = visibleRows_[static_cast<size_t>(index)];
   if (!mainMenuOpen_) {
-    if (row.entry == Entry::MainMenu) {
+    if (row.entry == Entry::Settings) {
       mainMenuOpen_ = true;
       rebuildVisibleRows();
       rebuildRowItems();
       nav.reset();
+      nav.selected = 7;
+      nav.follow(listCount());
       requestUpdate();
     } else if (row.entry == Entry::HiddenFeatures) {
       const auto saveAndRefresh = [this](const ActivityResult&) {
@@ -307,8 +329,10 @@ void BrowseMenuActivity::activateIndex(const int index) {
   };
 
   switch (row.entry) {
-    case Entry::MainMenu:
+    case Entry::Spacer:
+    case Entry::Settings:
     case Entry::HiddenFeatures:
+    case Entry::Note:
       break;
     case Entry::Library:
       activityManager.pushActivity(std::make_unique<FileBrowserActivity>(renderer, mappedInput));
@@ -351,6 +375,14 @@ void BrowseMenuActivity::navigateButtons() {
   const int count = listCount();
   if (count <= 0) return;
 
+  if (!mainMenuOpen_) {
+    buttonNavigator.onNextRelease([this] { moveSelectionTo(activeNav().selected == 7 ? 8 : 7); });
+    buttonNavigator.onPreviousRelease([this] { moveSelectionTo(activeNav().selected == 7 ? 8 : 7); });
+    buttonNavigator.onNextContinuous([this] { moveSelectionTo(activeNav().selected == 7 ? 8 : 7); });
+    buttonNavigator.onPreviousContinuous([this] { moveSelectionTo(activeNav().selected == 7 ? 8 : 7); });
+    return;
+  }
+
   buttonNavigator.onNextRelease(
       [this, count] { moveSelectionTo(ButtonNavigator::nextIndex(activeNav().selected, count)); });
   buttonNavigator.onPreviousRelease(
@@ -363,7 +395,7 @@ void BrowseMenuActivity::navigateButtons() {
 void BrowseMenuActivity::jumpToAdjacentSection(const int direction) {
   if (!mainMenuOpen_) {
     const int selected = activeNav().selected;
-    moveSelectionTo(selected == 0 ? 1 : 0);
+    moveSelectionTo(selected == 7 ? 8 : 7);
     return;
   }
 
@@ -446,16 +478,7 @@ void BrowseMenuActivity::buildScreen(UiScreen& screen) {
   props.labelText = screen.theme().smallText;
   props.labelText.maxLines = 2;
   props.labelText.lineGap = 6;
-  if (!mainMenuOpen_) {
-    for (size_t i = 0; i < visibleRows_.size(); ++i) {
-      auto labelStyle = props.labelText;
-      labelStyle.bold = rowItems_[i].bold;
-      const int16_t labelWidth = uiTarget.measureText(labelStyle.font, rowItems_[i].label, labelStyle).width;
-      const int16_t availableWidth = static_cast<int16_t>(renderer.getScreenWidth() - kListSidePadding * 2);
-      const int16_t offset = static_cast<int16_t>((availableWidth - labelWidth) / 2);
-      rowItems_[i].labelXOffset = offset > 0 ? offset : 0;
-    }
-  }
+  // Outer menu labels deliberately share the inner menu's left alignment.
   syncListViewport(screen, props);
   screen.list(props);
 }
