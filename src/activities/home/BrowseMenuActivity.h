@@ -56,6 +56,7 @@ class BrowseMenuActivity final : public UiListActivity {
   void openSleepTimeoutPicker();
 
   bool drawButtonHintDivider() const override { return true; }
+  void onEnter() override;
   int listCount() const override;
   void buildScreen(UiScreen& screen) override;
   void activateIndex(int index) override;
