@@ -18,7 +18,6 @@ class BrowseMenuActivity final : public UiListActivity {
     Spacer,
     Settings,
     HiddenFeatures,
-    Note,
     Library,
     SdFirmwareUpdate,
     RecentBooks,
