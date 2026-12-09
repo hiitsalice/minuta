@@ -137,7 +137,7 @@ void BrowseMenuActivity::rebuildRowItems() {
           item.label = "";
           break;
         case Entry::Settings:
-          item.label = "Settings";
+          item.label = "Files & Settings";
           item.bold = true;
           break;
         case Entry::HiddenFeatures:
@@ -222,7 +222,7 @@ void BrowseMenuActivity::onEnter() {
 
 int BrowseMenuActivity::listCount() const { return static_cast<int>(visibleRows_.size()); }
 
-const char* BrowseMenuActivity::headerTitle() const { return mainMenuOpen_ ? "Settings" : "Menu"; }
+const char* BrowseMenuActivity::headerTitle() const { return mainMenuOpen_ ? "Files & Settings" : "Menu"; }
 
 void BrowseMenuActivity::onBackButton() {
   if (!mainMenuOpen_) {
