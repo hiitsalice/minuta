@@ -7,16 +7,15 @@
 #include "SettingInfo.h"
 #include "activities/UiListActivity.h"
 
-// Menu opened from Solum/Quartum's "Browse" button: one flat list holding the
-// library, fonts and device settings. Hidden Features sits on top; the Files /
-// Reading / Controls / Display / Network groups are collapsible sections that
-// start collapsed.
+// Menu opened from Solum/Quartum's "Browse" button. The root contains only
+// Main Menu and Hidden Features; Main Menu opens the collapsible sections.
 class BrowseMenuActivity final : public UiListActivity {
  public:
   explicit BrowseMenuActivity(GfxRenderer& renderer, MappedInputManager& mappedInput);
 
  private:
   enum class Entry : uint8_t {
+    MainMenu,
     HiddenFeatures,
     Library,
     SdFirmwareUpdate,
@@ -29,6 +28,7 @@ class BrowseMenuActivity final : public UiListActivity {
     RefreshFrequency,
     WifiNetworks,
     FileTransfer,
+    CalibreWireless,
   };
 
   struct VisibleRow {
@@ -38,13 +38,14 @@ class BrowseMenuActivity final : public UiListActivity {
   };
 
   static constexpr int SECTION_COUNT = 5;
-  static constexpr int MAX_ROWS = 1 + SECTION_COUNT + 11;
+  static constexpr int MAX_ROWS = SECTION_COUNT + 12;
 
   std::vector<SettingInfo> allSettings_;
   std::vector<VisibleRow> visibleRows_;
   std::vector<std::string> rowValues_;
   std::vector<freeink::ui::ListItem> rowItems_;
   bool sectionExpanded_[SECTION_COUNT] = {false, false, false, false, false};
+  bool mainMenuOpen_ = false;
 
   void rebuildVisibleRows();
   void rebuildRowItems();
@@ -56,6 +57,7 @@ class BrowseMenuActivity final : public UiListActivity {
   int listCount() const override;
   void buildScreen(UiScreen& screen) override;
   void activateIndex(int index) override;
+  void onBackButton() override;
   void navigateButtons() override;
   void jumpToAdjacentSection(int direction);
   const char* headerTitle() const override;

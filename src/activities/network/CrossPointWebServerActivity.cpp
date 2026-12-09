@@ -13,7 +13,6 @@
 #include "NetworkModeSelectionActivity.h"
 #include "SilentRestart.h"
 #include "WifiSelectionActivity.h"
-#include "activities/network/CalibreConnectActivity.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 #include "util/QrUtils.h"
@@ -151,46 +150,20 @@ void CrossPointWebServerActivity::returnToNetworkModeSelection() {
 }
 
 void CrossPointWebServerActivity::onNetworkModeSelected(NetworkMode mode) {
-  const char* modeName = "Network Mode";
-  if (mode == NetworkMode::CONNECT_CALIBRE) {
-    modeName = "Calibre Wireless";
-  } else if (mode == NetworkMode::CREATE_HOTSPOT) {
-    modeName = "Hotspot Mode";
-#if FREEINK_CAP_USB_MSC
-  } else if (mode == NetworkMode::USB_DRIVE) {
-    modeName = "USB Drive";
-#endif
-  }
-  LOG_DBG("WEBACT", "Network mode selected: %s", modeName);
-
+  const char* modeName = mode == NetworkMode::CREATE_HOTSPOT ? "Hotspot Mode" : "Network Mode";
 #if FREEINK_CAP_USB_MSC
   if (mode == NetworkMode::USB_DRIVE) {
+    modeName = "USB Drive";
+    LOG_DBG("WEBACT", "Network mode selected: %s", modeName);
     activityManager.goToUsbDrive();
     return;
   }
 #endif
+  LOG_DBG("WEBACT", "Network mode selected: %s", modeName);
 
   selectedNetworkModeIndex = static_cast<int>(mode);
   networkMode = mode;
   isApMode = (mode == NetworkMode::CREATE_HOTSPOT);
-
-  if (mode == NetworkMode::CONNECT_CALIBRE) {
-    startActivityForResult(
-        std::make_unique<CalibreConnectActivity>(renderer, mappedInput), [this](const ActivityResult& result) {
-          state = WebServerActivityState::MODE_SELECTION;
-
-          startActivityForResult(
-              std::make_unique<NetworkModeSelectionActivity>(renderer, mappedInput, selectedNetworkModeIndex),
-              [this](const ActivityResult& result) {
-                if (result.isCancelled) {
-                  finish();
-                } else {
-                  onNetworkModeSelected(std::get<NetworkModeResult>(result.data).mode);
-                }
-              });
-        });
-    return;
-  }
 
   if (mode == NetworkMode::JOIN_NETWORK) {
     // STA mode - launch WiFi selection
@@ -215,7 +188,6 @@ void CrossPointWebServerActivity::onNetworkModeSelected(NetworkMode mode) {
     startAccessPoint();
   }
 }
-
 void CrossPointWebServerActivity::onWifiSelectionComplete(const bool connected) {
   LOG_DBG("WEBACT", "WifiSelectionActivity completed, connected=%d", connected);
 

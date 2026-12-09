@@ -13,6 +13,7 @@
 #include "activities/ActivityManager.h"
 #include "activities/home/FileBrowserActivity.h"
 #include "activities/home/RecentBooksActivity.h"
+#include "activities/network/CalibreConnectActivity.h"
 #include "activities/network/WifiSelectionActivity.h"
 #include "activities/settings/ButtonRemapActivity.h"
 #include "activities/settings/ButtonShortcutsActivity.h"
@@ -30,9 +31,6 @@ struct SectionDef {
   const char* label;
   int count;
 };
-
-// Entries before the first section are always visible.
-constexpr int kTopEntryCount = 1;
 
 std::string settingValueText(const SettingInfo& setting) {
   if (setting.type == SettingType::TOGGLE && setting.valuePtr != nullptr) {
@@ -83,20 +81,23 @@ BrowseMenuActivity::BrowseMenuActivity(GfxRenderer& renderer, MappedInputManager
 
 namespace {
 constexpr SectionDef kSections[5] = {
-    {"Files", 2}, {"Reading", 2}, {"Controls", 2}, {"Display", 3}, {"Network", 2},
+    {"Files", 2}, {"Reading", 2}, {"Controls", 2}, {"Display", 3}, {"Network", 3},
 };
 }  // namespace
 
 void BrowseMenuActivity::rebuildVisibleRows() {
   visibleRows_.clear();
 
-  int next = 0;
-  for (; next < kTopEntryCount; ++next) {
-    VisibleRow row;
-    row.entry = static_cast<Entry>(next);
-    visibleRows_.push_back(row);
+  if (!mainMenuOpen_) {
+    for (int entry = static_cast<int>(Entry::MainMenu); entry <= static_cast<int>(Entry::HiddenFeatures); ++entry) {
+      VisibleRow row;
+      row.entry = static_cast<Entry>(entry);
+      visibleRows_.push_back(row);
+    }
+    return;
   }
 
+  int next = static_cast<int>(Entry::Library);
   for (int s = 0; s < SECTION_COUNT; ++s) {
     VisibleRow header;
     header.isSection = true;
@@ -132,6 +133,10 @@ void BrowseMenuActivity::rebuildRowItems() {
       item.triangleDown = sectionExpanded_[row.section];
     } else {
       switch (row.entry) {
+        case Entry::MainMenu:
+          item.label = "Main Menu";
+          item.bold = true;
+          break;
         case Entry::HiddenFeatures:
           item.label = I18N.get(StrId::STR_BUTTON_SHORTCUTS);
           item.bold = true;
@@ -169,6 +174,9 @@ void BrowseMenuActivity::rebuildRowItems() {
         case Entry::FileTransfer:
           item.label = I18N.get(StrId::STR_FILE_TRANSFER);
           break;
+        case Entry::CalibreWireless:
+          item.label = I18N.get(StrId::STR_CALIBRE_WIRELESS);
+          break;
       }
       item.labelXOffset = 0;
     }
@@ -202,7 +210,20 @@ const SettingInfo* BrowseMenuActivity::settingFor(const Entry entry) const {
 
 int BrowseMenuActivity::listCount() const { return static_cast<int>(visibleRows_.size()); }
 
-const char* BrowseMenuActivity::headerTitle() const { return "Menu"; }
+const char* BrowseMenuActivity::headerTitle() const { return mainMenuOpen_ ? "Main Menu" : "Menu"; }
+
+void BrowseMenuActivity::onBackButton() {
+  if (!mainMenuOpen_) {
+    finish();
+    return;
+  }
+
+  mainMenuOpen_ = false;
+  rebuildVisibleRows();
+  rebuildRowItems();
+  nav.reset();
+  requestUpdate();
+}
 
 void BrowseMenuActivity::drawChrome() {
   const auto& metrics = UITheme::getInstance().getMetrics();
@@ -253,6 +274,23 @@ void BrowseMenuActivity::activateIndex(const int index) {
   nav.selected = index;
 
   const auto row = visibleRows_[static_cast<size_t>(index)];
+  if (!mainMenuOpen_) {
+    if (row.entry == Entry::MainMenu) {
+      mainMenuOpen_ = true;
+      rebuildVisibleRows();
+      rebuildRowItems();
+      nav.reset();
+      requestUpdate();
+    } else if (row.entry == Entry::HiddenFeatures) {
+      const auto saveAndRefresh = [this](const ActivityResult&) {
+        SETTINGS.saveToFile();
+        requestUpdate();
+      };
+      startActivityForResult(std::make_unique<ButtonShortcutsActivity>(renderer, mappedInput), saveAndRefresh);
+    }
+    return;
+  }
+
   if (row.isSection) {
     sectionExpanded_[row.section] = !sectionExpanded_[row.section];
     rebuildVisibleRows();
@@ -269,8 +307,8 @@ void BrowseMenuActivity::activateIndex(const int index) {
   };
 
   switch (row.entry) {
+    case Entry::MainMenu:
     case Entry::HiddenFeatures:
-      startActivityForResult(std::make_unique<ButtonShortcutsActivity>(renderer, mappedInput), saveAndRefresh);
       break;
     case Entry::Library:
       activityManager.pushActivity(std::make_unique<FileBrowserActivity>(renderer, mappedInput));
@@ -303,6 +341,9 @@ void BrowseMenuActivity::activateIndex(const int index) {
     case Entry::FileTransfer:
       activityManager.goToFileTransfer();
       break;
+    case Entry::CalibreWireless:
+      activityManager.pushActivity(std::make_unique<CalibreConnectActivity>(renderer, mappedInput));
+      break;
   }
 }
 
@@ -320,10 +361,16 @@ void BrowseMenuActivity::navigateButtons() {
 }
 
 void BrowseMenuActivity::jumpToAdjacentSection(const int direction) {
-  // Hidden Features and each section heading are the menu's top-level rows.
+  if (!mainMenuOpen_) {
+    const int selected = activeNav().selected;
+    moveSelectionTo(selected == 0 ? 1 : 0);
+    return;
+  }
+
+  // Each section heading is a top-level row inside Main Menu.
   std::vector<size_t> topLevelRows;
   for (size_t i = 0; i < visibleRows_.size(); ++i) {
-    if (i == 0 || visibleRows_[i].isSection) topLevelRows.push_back(i);
+    if (visibleRows_[i].isSection) topLevelRows.push_back(i);
   }
   if (topLevelRows.empty()) return;
 
@@ -393,20 +440,21 @@ void BrowseMenuActivity::buildScreen(UiScreen& screen) {
   props.rowHeight = static_cast<int16_t>(metrics.listRowHeight);
   props.rowGap = 0;
   props.valueInset = 3;  // air between the value and the row edge
-  // Keep the theme's standard 8px row inset, then centre only Hidden Features.
+  // Keep the theme's standard 8px row inset, then centre the two root choices.
   constexpr int16_t kListSidePadding = 8;
   props.sidePadding = kListSidePadding;
   props.labelText = screen.theme().smallText;
   props.labelText.maxLines = 2;
   props.labelText.lineGap = 6;
-  for (size_t i = 0; i < visibleRows_.size(); ++i) {
-    if (visibleRows_[i].isSection || visibleRows_[i].entry != Entry::HiddenFeatures) continue;
-    auto labelStyle = props.labelText;
-    labelStyle.bold = rowItems_[i].bold;
-    const int16_t labelWidth = uiTarget.measureText(labelStyle.font, rowItems_[i].label, labelStyle).width;
-    const int16_t availableWidth = static_cast<int16_t>(renderer.getScreenWidth() - kListSidePadding * 2);
-    const int16_t offset = static_cast<int16_t>((availableWidth - labelWidth) / 2);
-    rowItems_[i].labelXOffset = offset > 0 ? offset : 0;
+  if (!mainMenuOpen_) {
+    for (size_t i = 0; i < visibleRows_.size(); ++i) {
+      auto labelStyle = props.labelText;
+      labelStyle.bold = rowItems_[i].bold;
+      const int16_t labelWidth = uiTarget.measureText(labelStyle.font, rowItems_[i].label, labelStyle).width;
+      const int16_t availableWidth = static_cast<int16_t>(renderer.getScreenWidth() - kListSidePadding * 2);
+      const int16_t offset = static_cast<int16_t>((availableWidth - labelWidth) / 2);
+      rowItems_[i].labelXOffset = offset > 0 ? offset : 0;
+    }
   }
   syncListViewport(screen, props);
   screen.list(props);
