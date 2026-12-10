@@ -7,8 +7,8 @@
 #include "SettingInfo.h"
 #include "activities/UiListActivity.h"
 
-// Menu opened from Solum/Quartum's "Browse" button. The root contains Settings;
-// Hidden Features is the final entry in the Controls section.
+// Menu opened from Solum/Quartum's "Browse" button. All settings entries live
+// directly in this single Menu; Hidden Features is the final Controls entry.
 class BrowseMenuActivity final : public UiListActivity {
  public:
   explicit BrowseMenuActivity(GfxRenderer& renderer, MappedInputManager& mappedInput);
@@ -16,7 +16,6 @@ class BrowseMenuActivity final : public UiListActivity {
  private:
   enum class Entry : uint8_t {
     Spacer,
-    Settings,
     Library,
     SdFirmwareUpdate,
     RecentBooks,
@@ -39,14 +38,13 @@ class BrowseMenuActivity final : public UiListActivity {
   };
 
   static constexpr int SECTION_COUNT = 5;
-  static constexpr int MAX_ROWS = SECTION_COUNT + 12;
+  static constexpr int MAX_ROWS = SECTION_COUNT + 13;
 
   std::vector<SettingInfo> allSettings_;
   std::vector<VisibleRow> visibleRows_;
   std::vector<std::string> rowValues_;
   std::vector<freeink::ui::ListItem> rowItems_;
   bool sectionExpanded_[SECTION_COUNT] = {false, false, false, false, false};
-  bool mainMenuOpen_ = false;
 
   void rebuildVisibleRows();
   void rebuildRowItems();
