@@ -282,7 +282,7 @@ void BrowseMenuActivity::openSleepTimeoutPicker() {
 }
 
 void BrowseMenuActivity::onRowAction(const fui::ActionEvent& event) {
-  // The outer menu contains only its two selectable rows.
+  // The outer menu contains only the Settings entry.
   if (!mainMenuOpen_ && event.value != 0) return;
   UiListActivity::onRowAction(event);
 }
