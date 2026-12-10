@@ -7,8 +7,8 @@
 #include "SettingInfo.h"
 #include "activities/UiListActivity.h"
 
-// Menu opened from Solum/Quartum's "Browse" button. The root contains only
-// Files & Settings and Hidden Features; Files & Settings opens the collapsible sections.
+// Menu opened from Solum/Quartum's "Browse" button. The root contains Settings;
+// Hidden Features is the final entry in the Controls section.
 class BrowseMenuActivity final : public UiListActivity {
  public:
   explicit BrowseMenuActivity(GfxRenderer& renderer, MappedInputManager& mappedInput);
@@ -17,13 +17,13 @@ class BrowseMenuActivity final : public UiListActivity {
   enum class Entry : uint8_t {
     Spacer,
     Settings,
-    HiddenFeatures,
     Library,
     SdFirmwareUpdate,
     RecentBooks,
     ReaderFont,
     RemapFrontButtons,
     ReaderSideButtons,
+    HiddenFeatures,
     TimeToSleep,
     SleepScreen,
     RefreshFrequency,
