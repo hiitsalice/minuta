@@ -10,6 +10,7 @@
 #include <cstddef>
 
 #include "MappedInputManager.h"
+#include "CalibreConnectActivity.h"
 #include "NetworkModeSelectionActivity.h"
 #include "SilentRestart.h"
 #include "WifiSelectionActivity.h"
@@ -150,9 +151,14 @@ void CrossPointWebServerActivity::returnToNetworkModeSelection() {
 }
 
 void CrossPointWebServerActivity::onNetworkModeSelected(NetworkMode mode) {
-  const char* modeName = mode == NetworkMode::CREATE_HOTSPOT ? "Hotspot Mode" : "Network Mode";
+  const char* modeName = "Network Mode";
+  if (mode == NetworkMode::CREATE_HOTSPOT) {
+    modeName = "Hotspot Mode";
+  } else if (mode == NetworkMode::CALIBRE_WIRELESS) {
+    modeName = "Calibre Wireless";
+  }
 #if FREEINK_CAP_USB_MSC
-  if (mode == NetworkMode::USB_DRIVE) {
+  else if (mode == NetworkMode::USB_DRIVE) {
     modeName = "USB Drive";
     LOG_DBG("WEBACT", "Network mode selected: %s", modeName);
     activityManager.goToUsbDrive();
@@ -162,6 +168,12 @@ void CrossPointWebServerActivity::onNetworkModeSelected(NetworkMode mode) {
   LOG_DBG("WEBACT", "Network mode selected: %s", modeName);
 
   selectedNetworkModeIndex = static_cast<int>(mode);
+  if (mode == NetworkMode::CALIBRE_WIRELESS) {
+    startActivityForResult(
+        std::make_unique<CalibreConnectActivity>(renderer, mappedInput),
+        [this](const ActivityResult&) { returnToNetworkModeSelection(); });
+    return;
+  }
   networkMode = mode;
   isApMode = (mode == NetworkMode::CREATE_HOTSPOT);
 
