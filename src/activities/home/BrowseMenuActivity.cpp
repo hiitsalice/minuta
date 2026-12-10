@@ -13,7 +13,6 @@
 #include "activities/ActivityManager.h"
 #include "activities/home/FileBrowserActivity.h"
 #include "activities/home/RecentBooksActivity.h"
-#include "activities/network/CalibreConnectActivity.h"
 #include "activities/network/WifiSelectionActivity.h"
 #include "activities/settings/ButtonRemapActivity.h"
 #include "activities/settings/ButtonShortcutsActivity.h"
@@ -81,7 +80,7 @@ BrowseMenuActivity::BrowseMenuActivity(GfxRenderer& renderer, MappedInputManager
 
 namespace {
 constexpr SectionDef kSections[5] = {
-    {"Files", 2}, {"Reading", 2}, {"Controls", 3}, {"Display", 3}, {"Network", 3},
+    {"Files", 2}, {"Reading", 2}, {"Controls", 3}, {"Display", 3}, {"Network", 2},
 };
 }  // namespace
 
@@ -162,9 +161,6 @@ void BrowseMenuActivity::rebuildRowItems() {
           break;
         case Entry::FileTransfer:
           item.label = I18N.get(StrId::STR_FILE_TRANSFER);
-          break;
-        case Entry::CalibreWireless:
-          item.label = I18N.get(StrId::STR_CALIBRE_WIRELESS);
           break;
       }
       item.labelXOffset = 0;
@@ -313,9 +309,6 @@ void BrowseMenuActivity::activateIndex(const int index) {
       break;
     case Entry::FileTransfer:
       activityManager.goToFileTransfer();
-      break;
-    case Entry::CalibreWireless:
-      activityManager.pushActivity(std::make_unique<CalibreConnectActivity>(renderer, mappedInput));
       break;
   }
 }
