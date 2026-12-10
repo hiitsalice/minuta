@@ -88,15 +88,6 @@ constexpr SectionDef kSections[5] = {
 void BrowseMenuActivity::rebuildVisibleRows() {
   visibleRows_.clear();
 
-  if (!mainMenuOpen_) {
-    for (const Entry entry : {Entry::Settings}) {
-      VisibleRow row;
-      row.entry = entry;
-      visibleRows_.push_back(row);
-    }
-    return;
-  }
-
   int next = static_cast<int>(Entry::Library);
   for (int s = 0; s < SECTION_COUNT; ++s) {
     VisibleRow header;
@@ -135,10 +126,6 @@ void BrowseMenuActivity::rebuildRowItems() {
       switch (row.entry) {
         case Entry::Spacer:
           item.label = "";
-          break;
-        case Entry::Settings:
-          item.label = "Settings";
-          item.bold = true;
           break;
         case Entry::HiddenFeatures:
           item.label = I18N.get(StrId::STR_BUTTON_SHORTCUTS);
@@ -212,32 +199,16 @@ const SettingInfo* BrowseMenuActivity::settingFor(const Entry entry) const {
 
 void BrowseMenuActivity::onEnter() {
   UiListActivity::onEnter();
-  if (!mainMenuOpen_) {
-    nav.selected = 0;
-    nav.follow(listCount());
-    requestUpdate();
-  }
-}
-
-int BrowseMenuActivity::listCount() const { return static_cast<int>(visibleRows_.size()); }
-
-const char* BrowseMenuActivity::headerTitle() const { return mainMenuOpen_ ? "Settings" : "Menu"; }
-
-void BrowseMenuActivity::onBackButton() {
-  if (!mainMenuOpen_) {
-    finish();
-    return;
-  }
-
-  mainMenuOpen_ = false;
-  for (int i = 0; i < SECTION_COUNT; ++i) sectionExpanded_[i] = false;
-  rebuildVisibleRows();
-  rebuildRowItems();
-  nav.reset();
   nav.selected = 0;
   nav.follow(listCount());
   requestUpdate();
 }
+
+int BrowseMenuActivity::listCount() const { return static_cast<int>(visibleRows_.size()); }
+
+const char* BrowseMenuActivity::headerTitle() const { return "Menu"; }
+
+void BrowseMenuActivity::onBackButton() { finish(); }
 
 void BrowseMenuActivity::drawChrome() {
   const auto& metrics = UITheme::getInstance().getMetrics();
@@ -282,8 +253,6 @@ void BrowseMenuActivity::openSleepTimeoutPicker() {
 }
 
 void BrowseMenuActivity::onRowAction(const fui::ActionEvent& event) {
-  // The outer menu contains only the Settings entry.
-  if (!mainMenuOpen_ && event.value != 0) return;
   UiListActivity::onRowAction(event);
 }
 
@@ -294,17 +263,6 @@ void BrowseMenuActivity::activateIndex(const int index) {
   nav.selected = index;
 
   const auto row = visibleRows_[static_cast<size_t>(index)];
-  if (!mainMenuOpen_) {
-    if (row.entry == Entry::Settings) {
-      mainMenuOpen_ = true;
-      rebuildVisibleRows();
-      rebuildRowItems();
-      nav.reset();
-      requestUpdate();
-    }
-    return;
-  }
-
   if (row.isSection) {
     sectionExpanded_[row.section] = !sectionExpanded_[row.section];
     rebuildVisibleRows();
@@ -322,8 +280,6 @@ void BrowseMenuActivity::activateIndex(const int index) {
 
   switch (row.entry) {
     case Entry::Spacer:
-    case Entry::Settings:
-      break;
     case Entry::HiddenFeatures:
       startActivityForResult(std::make_unique<ButtonShortcutsActivity>(renderer, mappedInput), saveAndRefresh);
       break;
@@ -368,10 +324,6 @@ void BrowseMenuActivity::navigateButtons() {
   const int count = listCount();
   if (count <= 0) return;
 
-  if (!mainMenuOpen_) {
-    return;
-  }
-
   buttonNavigator.onNextRelease(
       [this, count] { moveSelectionTo(ButtonNavigator::nextIndex(activeNav().selected, count)); });
   buttonNavigator.onPreviousRelease(
@@ -382,11 +334,7 @@ void BrowseMenuActivity::navigateButtons() {
 }
 
 void BrowseMenuActivity::jumpToAdjacentSection(const int direction) {
-  if (!mainMenuOpen_) {
-    return;
-  }
-
-  // Each section heading is a top-level row inside Main Menu.
+  // Each section heading is a top-level row inside Menu.
   std::vector<size_t> topLevelRows;
   for (size_t i = 0; i < visibleRows_.size(); ++i) {
     if (visibleRows_[i].isSection) topLevelRows.push_back(i);
@@ -426,7 +374,7 @@ void BrowseMenuActivity::jumpToAdjacentSection(const int direction) {
 }
 
 void BrowseMenuActivity::buildScreen(UiScreen& screen) {
-  // Same 10pt text as the Settings list this menu replaces.
+  // Same 10pt text as the original settings list.
   uiTarget.setFont(fui::GfxRendererTarget::FONT_SMALL, UI_10_FONT_ID);
   uiTarget.setFont(fui::GfxRendererTarget::FONT_BODY, UI_10_FONT_ID);
   refreshSharedUiThemeTokens(uiTarget);
