@@ -81,7 +81,7 @@ BrowseMenuActivity::BrowseMenuActivity(GfxRenderer& renderer, MappedInputManager
 
 namespace {
 constexpr SectionDef kSections[5] = {
-    {"Files", 2}, {"Reading", 2}, {"Controls", 2}, {"Display", 3}, {"Network", 3},
+    {"Files", 2}, {"Reading", 2}, {"Controls", 3}, {"Display", 3}, {"Network", 3},
 };
 }  // namespace
 
@@ -89,7 +89,7 @@ void BrowseMenuActivity::rebuildVisibleRows() {
   visibleRows_.clear();
 
   if (!mainMenuOpen_) {
-    for (const Entry entry : {Entry::Settings, Entry::HiddenFeatures}) {
+    for (const Entry entry : {Entry::Settings}) {
       VisibleRow row;
       row.entry = entry;
       visibleRows_.push_back(row);
@@ -137,12 +137,11 @@ void BrowseMenuActivity::rebuildRowItems() {
           item.label = "";
           break;
         case Entry::Settings:
-          item.label = "Files & Settings";
+          item.label = "Settings";
           item.bold = true;
           break;
         case Entry::HiddenFeatures:
           item.label = I18N.get(StrId::STR_BUTTON_SHORTCUTS);
-          item.bold = true;
           break;
         case Entry::Library:
           item.label = I18N.get(StrId::STR_LIBRARY);
@@ -222,7 +221,7 @@ void BrowseMenuActivity::onEnter() {
 
 int BrowseMenuActivity::listCount() const { return static_cast<int>(visibleRows_.size()); }
 
-const char* BrowseMenuActivity::headerTitle() const { return mainMenuOpen_ ? "Files & Settings" : "Menu"; }
+const char* BrowseMenuActivity::headerTitle() const { return mainMenuOpen_ ? "Settings" : "Menu"; }
 
 void BrowseMenuActivity::onBackButton() {
   if (!mainMenuOpen_) {
@@ -284,7 +283,7 @@ void BrowseMenuActivity::openSleepTimeoutPicker() {
 
 void BrowseMenuActivity::onRowAction(const fui::ActionEvent& event) {
   // The outer menu contains only its two selectable rows.
-  if (!mainMenuOpen_ && (event.value < 0 || event.value > 1)) return;
+  if (!mainMenuOpen_ && event.value != 0) return;
   UiListActivity::onRowAction(event);
 }
 
@@ -302,12 +301,6 @@ void BrowseMenuActivity::activateIndex(const int index) {
       rebuildRowItems();
       nav.reset();
       requestUpdate();
-    } else if (row.entry == Entry::HiddenFeatures) {
-      const auto saveAndRefresh = [this](const ActivityResult&) {
-        SETTINGS.saveToFile();
-        requestUpdate();
-      };
-      startActivityForResult(std::make_unique<ButtonShortcutsActivity>(renderer, mappedInput), saveAndRefresh);
     }
     return;
   }
@@ -330,7 +323,9 @@ void BrowseMenuActivity::activateIndex(const int index) {
   switch (row.entry) {
     case Entry::Spacer:
     case Entry::Settings:
+      break;
     case Entry::HiddenFeatures:
+      startActivityForResult(std::make_unique<ButtonShortcutsActivity>(renderer, mappedInput), saveAndRefresh);
       break;
     case Entry::Library:
       activityManager.pushActivity(std::make_unique<FileBrowserActivity>(renderer, mappedInput));
@@ -374,10 +369,6 @@ void BrowseMenuActivity::navigateButtons() {
   if (count <= 0) return;
 
   if (!mainMenuOpen_) {
-    buttonNavigator.onNextRelease([this] { moveSelectionTo(activeNav().selected == 0 ? 1 : 0); });
-    buttonNavigator.onPreviousRelease([this] { moveSelectionTo(activeNav().selected == 0 ? 1 : 0); });
-    buttonNavigator.onNextContinuous([this] { moveSelectionTo(activeNav().selected == 0 ? 1 : 0); });
-    buttonNavigator.onPreviousContinuous([this] { moveSelectionTo(activeNav().selected == 0 ? 1 : 0); });
     return;
   }
 
@@ -392,8 +383,6 @@ void BrowseMenuActivity::navigateButtons() {
 
 void BrowseMenuActivity::jumpToAdjacentSection(const int direction) {
   if (!mainMenuOpen_) {
-    const int selected = activeNav().selected;
-    moveSelectionTo(selected == 0 ? 1 : 0);
     return;
   }
 
