@@ -4,12 +4,13 @@
 
 #include "activities/UiListActivity.h"
 
-enum class NetworkMode { JOIN_NETWORK, CREATE_HOTSPOT, USB_DRIVE };
+enum class NetworkMode { JOIN_NETWORK, CREATE_HOTSPOT, CALIBRE_WIRELESS, USB_DRIVE };
 
 /**
  * NetworkModeSelectionActivity presents the user with a choice:
  * - "Network Mode" - Connect to an existing WiFi network (STA mode)
  * - "Hotspot Mode" - Create an Access Point that others can connect to (AP mode)
+ * - "Calibre Wireless" - Receive books wirelessly from Calibre
  *
  * The onModeSelected callback is called with the user's choice.
  * The onCancel callback is called if the user presses back.
@@ -23,9 +24,9 @@ class NetworkModeSelectionActivity final : public UiListActivity {
   void onEnter() override;
 
 #if FREEINK_CAP_USB_MSC
-  static constexpr int MENU_ITEM_COUNT = 3;
+  static constexpr int MENU_ITEM_COUNT = 4;
 #else
-  static constexpr int MENU_ITEM_COUNT = 2;
+  static constexpr int MENU_ITEM_COUNT = 3;
 #endif
 
   void onModeSelected(NetworkMode mode);
