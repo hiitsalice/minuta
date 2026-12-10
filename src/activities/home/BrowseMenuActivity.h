@@ -28,7 +28,6 @@ class BrowseMenuActivity final : public UiListActivity {
     RefreshFrequency,
     WifiNetworks,
     FileTransfer,
-    CalibreWireless,
   };
 
   struct VisibleRow {
