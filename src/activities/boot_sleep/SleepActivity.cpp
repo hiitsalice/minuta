@@ -512,26 +512,32 @@ void SleepActivity::onEnter() {
   if (APP_STATE.lastSleepFromReader) {
     ReaderUtils::applyOrientation(renderer, SETTINGS.orientation);
   }
-  GUI.drawPopup(renderer, randomSleepFarewell());
-  delay(1500);
-
-  // Quick Resume keeps the reader's orientation and the last reader frame.
+  // Render the sleep background first, then put the farewell on the panel.
+  // drawSleepPopupPreservingFrame() restores the underlying framebuffer after
+  // the popup refresh, so the saved sleep frame remains clean for the next wake.
   if (renderQuickResume) {
-    return renderLastScreenSleepScreen();
+    // Quick Resume keeps the reader's orientation and the last reader frame.
+    renderLastScreenSleepScreen();
+  } else {
+    if (APP_STATE.lastSleepFromReader) {
+      renderer.setOrientation(GfxRenderer::Orientation::Portrait);
+    }
+
+    switch (SETTINGS.sleepScreen) {
+      case (CrossPointSettings::SLEEP_SCREEN_MODE::CUSTOM):
+        renderCustomSleepScreen();
+        break;
+      case (CrossPointSettings::SLEEP_SCREEN_MODE::COVER):
+        renderCoverSleepScreen();
+        break;
+      default:
+        renderDefaultSleepScreen();
+        break;
+    }
   }
 
-  if (APP_STATE.lastSleepFromReader) {
-    renderer.setOrientation(GfxRenderer::Orientation::Portrait);
-  }
-
-  switch (SETTINGS.sleepScreen) {
-    case (CrossPointSettings::SLEEP_SCREEN_MODE::CUSTOM):
-      return renderCustomSleepScreen();
-    case (CrossPointSettings::SLEEP_SCREEN_MODE::COVER):
-      return renderCoverSleepScreen();
-    default:
-      return renderDefaultSleepScreen();
-  }
+  drawSleepPopupPreservingFrame(renderer);
+  delay(1500);
 }
 
 void SleepActivity::renderCustomSleepScreen() const {
