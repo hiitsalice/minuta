@@ -439,21 +439,22 @@ void setup() {
       // panel keeps showing the pre-reboot popup until that first paint lands.
       break;
     case BootResume::SplashlessWake:
-      // Restore the sleep screen framebuffer before showing the wake greeting,
-      // so the popup appears over the same background that was left on the panel.
+      // Restore the clean sleep screen before showing the wake greeting.
       APP_STATE.showBootScreen = true;
       APP_STATE.saveToFile();
       if (loadSleepFrameBuffer()) {
-        // Repaint the retained sleep frame before drawing the greeting. The
-        // normal Home route below will replace it once the greeting has been seen.
         renderer.displayBuffer(HalDisplay::HALF_REFRESH);
         GUI.drawPopup(renderer, randomBootGreeting());
         delay(1500);
       } else {
         LOG_DBG("MAIN", "Sleep frame unavailable; skipping wake greeting");
       }
-      // Do not enter the boot activity here: its splash would overwrite the
-      // greeting before the normal Home route is selected below.
+
+      // The greeting belongs only on the sleep screen. Replace it with the
+      // normal, clean boot screen before continuing to Home.
+      activityManager.goToBoot();
+      activityManager.requestUpdateAndWait();
+      delay(700);
       break;
     case BootResume::Splash:
       activityManager.goToBoot();
