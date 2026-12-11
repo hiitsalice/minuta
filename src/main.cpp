@@ -456,11 +456,10 @@ void setup() {
       APP_STATE.saveToFile();
       if (loadSleepFrameBuffer()) {
         // The retained sleep frame is already visible on the panel. Draw the
-        // greeting first so its fast popup refresh appears immediately, then
-        // run the half refresh while the greeting is still on screen.
+        // greeting immediately, then leave it on screen until the boot screen
+        // replaces it. No extra half refresh is needed here.
         GUI.drawPopup(renderer, randomBootGreeting());
         delay(1500);
-        renderer.displayBuffer(HalDisplay::HALF_REFRESH);
       } else {
         LOG_DBG("MAIN", "Sleep frame unavailable; skipping wake greeting");
       }
