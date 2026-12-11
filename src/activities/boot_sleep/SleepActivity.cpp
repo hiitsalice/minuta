@@ -18,6 +18,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstring>
+#include <cstdlib>
 #include <limits>
 #include <string>
 
@@ -36,7 +37,11 @@ const char* randomSleepFarewell() {
       "See you soon!",       "Bye-bye for now!", "Take care of yourself!",
       "See you later!",      "Until next time!", "Have a good one!",
   };
+#ifdef SIMULATOR
+  return messages[static_cast<size_t>(std::rand() % 6)];
+#else
   return messages[static_cast<size_t>(random(6))];
+#endif
 }
 
 // Kept separate from /sleep.bmp and /.sleep so alpha-overlay art does not mix with full-screen wallpapers.
