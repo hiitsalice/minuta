@@ -454,7 +454,7 @@ void setup() {
       // normal, clean boot screen before continuing to Home.
       activityManager.goToBoot();
       activityManager.requestUpdateAndWait();
-      delay(700);
+      delay(1500);
       break;
     case BootResume::Splash:
       activityManager.goToBoot();
@@ -473,7 +473,7 @@ void setup() {
 #endif
   if (showTimedBootSplash) {
     activityManager.requestUpdateAndWait();
-    delay(700);
+    delay(1500);
   }
 
   // Output polarity is resolved per render by ActivityManager (night mode
