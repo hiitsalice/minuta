@@ -61,9 +61,8 @@ bool HalGPIO::verifyPowerButtonWakeup() {
     return true;
   }
 
-  // Match the in-app sleep gesture: POWER must remain physically held for
-  // 700 ms after firmware begins verifying the wake press.
-  constexpr unsigned long POWER_WAKE_STABILITY_MS = 700;
+  // Require POWER to remain physically held briefly while verifying wake.
+  constexpr unsigned long POWER_WAKE_STABILITY_MS = 70;
   const bool heldAtFirstSample = inputMgr.isPowerButtonPhysicallyPressed();
   const unsigned long sampleStart = millis();
   inputMgr.update();
