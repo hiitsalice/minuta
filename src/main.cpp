@@ -363,6 +363,13 @@ void setup() {
     return;
   }
 
+#ifdef SIMULATOR
+  // The host simulator's Arduino-compatible PRNG starts from the same default
+  // seed on every launch. Seed it from elapsed runtime so greeting selection
+  // does not repeat the same first result each time the simulator starts.
+  randomSeed(static_cast<unsigned long>(micros()));
+#endif
+
   HalSystem::checkPanic();
 
 #ifndef SIMULATOR
