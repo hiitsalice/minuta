@@ -19,6 +19,16 @@ class EpubReaderActivity final : public ReaderActivity {
   std::shared_ptr<Epub> epub;
   std::unique_ptr<Section> section = nullptr;
   int currentSpineIndex = 0;
+  struct ChapterProgressAnchor {
+    std::string title;
+    std::string anchor;
+    std::optional<int> page;
+  };
+  int sectionGeneration = 0;
+  mutable int chapterProgressCacheGeneration = -1;
+  mutable int chapterProgressCacheSpineIndex = -1;
+  mutable bool chapterProgressCacheResolved = false;
+  mutable std::vector<ChapterProgressAnchor> chapterProgressAnchors;
   int nextPageNumber = 0;
   std::optional<uint16_t> pendingPageJump;
   std::string pendingAnchor;
