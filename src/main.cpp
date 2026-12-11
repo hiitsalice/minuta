@@ -444,12 +444,16 @@ void setup() {
       APP_STATE.showBootScreen = true;
       APP_STATE.saveToFile();
       if (loadSleepFrameBuffer()) {
+        // Repaint the retained sleep frame before drawing the greeting. The
+        // normal Home route below will replace it once the greeting has been seen.
+        renderer.displayBuffer(HalDisplay::HALF_REFRESH);
         GUI.drawPopup(renderer, randomBootGreeting());
         delay(1500);
       } else {
         LOG_DBG("MAIN", "Sleep frame unavailable; skipping wake greeting");
       }
-      activityManager.goToBoot();
+      // Do not enter the boot activity here: its splash would overwrite the
+      // greeting before the normal Home route is selected below.
       break;
     case BootResume::Splash:
       activityManager.goToBoot();
@@ -463,7 +467,7 @@ void setup() {
   const bool showTimedBootSplash = false;
 #else
   const bool showTimedBootSplash = !recoveryFirmwareMode && !rebootedFromPanic &&
-                                   powerManager.getBatteryPercentage() != 0 && resume != BootResume::Silent &&
+                                   powerManager.getBatteryPercentage() != 0 && resume == BootResume::Splash &&
                                    !APP_STATE.lowBatteryLocked;
 #endif
   if (showTimedBootSplash) {
