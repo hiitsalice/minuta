@@ -457,34 +457,6 @@ bool selectRandomSleepFile(const char* dirPath, const SleepRecentKind recentKind
   return true;
 }
 
-bool drawSleepPopupPreservingFrame(GfxRenderer& renderer) {
-  const auto& metrics = UITheme::getInstance().getMetrics();
-  const int frameThickness = metrics.popupFrameThickness;
-  const int popupY = static_cast<int>(renderer.getScreenHeight() * metrics.popupTopOffsetRatio);
-  const int popupHeight = renderer.getLineHeight(UI_12_FONT_ID) + metrics.popupMarginY * 2;
-  const int bandTop = std::max(0, popupY - frameThickness);
-  const int bandBottom = std::min(renderer.getScreenHeight(), popupY + popupHeight + frameThickness);
-  const int bandHeight = bandBottom - bandTop;
-  const size_t bandBytes = renderer.getRegionByteSize(0, bandTop, renderer.getScreenWidth(), bandHeight);
-
-  auto savedBand = makeUniqueNoThrow<uint8_t[]>(bandBytes);
-  if (!savedBand) {
-    LOG_ERR("SLP", "OOM: sleep popup background (%u bytes)", static_cast<unsigned>(bandBytes));
-    return false;
-  }
-  if (!renderer.copyRegionToBuffer(0, bandTop, renderer.getScreenWidth(), bandHeight, savedBand.get(), bandBytes)) {
-    LOG_ERR("SLP", "Failed to save sleep popup background");
-    return false;
-  }
-
-  GUI.drawPopup(renderer, randomSleepFarewell());
-  if (!renderer.copyBufferToRegion(0, bandTop, renderer.getScreenWidth(), bandHeight, savedBand.get(), bandBytes)) {
-    LOG_ERR("SLP", "Failed to restore sleep popup background");
-    return false;
-  }
-  return true;
-}
-
 void releaseSdFontCachesForDecode(const GfxRenderer& renderer) {
   if (auto* fcm = renderer.getFontCacheManager()) {
     LOG_DBG("SLP", "Free heap before SD font cache release: %d bytes", ESP.getFreeHeap());
@@ -498,46 +470,36 @@ void releaseSdFontCachesForDecode(const GfxRenderer& renderer) {
 void SleepActivity::onEnter() {
   Activity::onEnter();
 
-  const bool frameWasInverted = display.isInverted();
-
-  // Sleep screens always use normal polarity. This activity draws directly
-  // from onEnter (outside ActivityManager's per-render polarity resolution),
-  // so clear any inversion left over from a night-mode reader render.
+  // Sleep screens always use normal polarity.
   display.setInverted(false);
 
   const bool renderQuickResume =
       fromTimeout &&
       SETTINGS.quickResumeSleepScreen == CrossPointSettings::QUICK_RESUME_SLEEP_SCREEN::QUICK_RESUME_AFTER_TIMEOUT;
 
+  // Quick Resume deliberately keeps the reader frame and does not show a sleep popup.
+  if (renderQuickResume) {
+    return renderLastScreenSleepScreen();
+  }
+
+  // Show the farewell before replacing the current screen with the sleep screen.
+  // Keep the reader orientation for the popup, then restore portrait for the sleep screen.
   if (APP_STATE.lastSleepFromReader) {
     ReaderUtils::applyOrientation(renderer, SETTINGS.orientation);
-  }
-  // Render the sleep background first, then put the farewell on the panel.
-  // drawSleepPopupPreservingFrame() restores the underlying framebuffer after
-  // the popup refresh, so the saved sleep frame remains clean for the next wake.
-  if (renderQuickResume) {
-    // Quick Resume keeps the reader's orientation and the last reader frame.
-    renderLastScreenSleepScreen();
+    GUI.drawPopup(renderer, randomSleepFarewell());
+    renderer.setOrientation(GfxRenderer::Orientation::Portrait);
   } else {
-    if (APP_STATE.lastSleepFromReader) {
-      renderer.setOrientation(GfxRenderer::Orientation::Portrait);
-    }
-
-    switch (SETTINGS.sleepScreen) {
-      case (CrossPointSettings::SLEEP_SCREEN_MODE::CUSTOM):
-        renderCustomSleepScreen();
-        break;
-      case (CrossPointSettings::SLEEP_SCREEN_MODE::COVER):
-        renderCoverSleepScreen();
-        break;
-      default:
-        renderDefaultSleepScreen();
-        break;
-    }
+    GUI.drawPopup(renderer, randomSleepFarewell());
   }
 
-  drawSleepPopupPreservingFrame(renderer);
-  delay(1500);
+  switch (SETTINGS.sleepScreen) {
+    case (CrossPointSettings::SLEEP_SCREEN_MODE::CUSTOM):
+      return renderCustomSleepScreen();
+    case (CrossPointSettings::SLEEP_SCREEN_MODE::COVER):
+      return renderCoverSleepScreen();
+    default:
+      return renderDefaultSleepScreen();
+  }
 }
 
 void SleepActivity::renderCustomSleepScreen() const {
