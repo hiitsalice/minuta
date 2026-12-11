@@ -263,6 +263,8 @@ void EpubReaderActivity::openReaderMenu() {
           onReaderMenuConfirm(static_cast<EpubReaderMenuActivity::MenuAction>(menu.action));
         } else {
           resetReaderMenuState();
+          chapterSelectionSelected = 0;
+          chapterSelectionTop = 0;
         }
       });
 }
@@ -718,7 +720,6 @@ void EpubReaderActivity::onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction 
 
   switch (action) {
     case EpubReaderMenuActivity::MenuAction::SELECT_CHAPTER: {
-      const int spineIdx = currentSpineIndex;
       // Release the section while the chapter list is up (mirrors the
       // TEXT_SETTINGS path): picking a chapter resets it anyway, and its
       // tens-of-KB footprint is the difference between the chapter list
@@ -735,23 +736,23 @@ void EpubReaderActivity::onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction 
         }
         section.reset();
       }
-      startActivityForResult(
-          std::make_unique<EpubReaderChapterSelectionActivity>(renderer, mappedInput, epub, spineIdx),
-          [this](const ActivityResult& result) {
-            if (result.isCancelled) {
-              openReaderMenu();
-              return;
-            }
-            const auto& chapterResult = std::get<ChapterResult>(result.data);
-            RenderLock lock;
-            clearDeferredReposition();
-            currentSpineIndex = chapterResult.spineIndex;
-            resetReaderMenuState();
-            pendingAnchor = chapterResult.anchor;
-            nextPageNumber = 0;
-            section.reset();
-            requestUpdate();
-          });
+      startActivityForResult(std::make_unique<EpubReaderChapterSelectionActivity>(
+                                 renderer, mappedInput, epub, chapterSelectionSelected, chapterSelectionTop),
+                             [this](const ActivityResult& result) {
+                               if (result.isCancelled) {
+                                 openReaderMenu();
+                                 return;
+                               }
+                               const auto& chapterResult = std::get<ChapterResult>(result.data);
+                               RenderLock lock;
+                               clearDeferredReposition();
+                               currentSpineIndex = chapterResult.spineIndex;
+                               resetReaderMenuState();
+                               pendingAnchor = chapterResult.anchor;
+                               nextPageNumber = 0;
+                               section.reset();
+                               requestUpdate();
+                             });
       break;
     }
     case EpubReaderMenuActivity::MenuAction::FOOTNOTES: {
@@ -1763,8 +1764,7 @@ void EpubReaderActivity::renderStatusBar() const {
   int shownPage = currentPage;
   float shownCount = pageCount;
   if (section && epub) {
-    if (chapterProgressCacheGeneration != sectionGeneration ||
-        chapterProgressCacheSpineIndex != currentSpineIndex) {
+    if (chapterProgressCacheGeneration != sectionGeneration || chapterProgressCacheSpineIndex != currentSpineIndex) {
       chapterProgressAnchors.clear();
       for (int i = 0; i < epub->getTocItemsCount(); i++) {
         const auto entry = epub->getTocItem(i);

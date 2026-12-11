@@ -8,7 +8,9 @@
 
 class EpubReaderChapterSelectionActivity final : public UiListActivity {
   std::shared_ptr<Epub> epub;
-  int currentSpineIndex = 0;
+  int& savedSelected;
+  int& savedTop;
+  bool resetSavedPositionOnExit = false;
 
   // Windowed row buffers: TOC entries are SD-backed (BookMetadataCache LUT
   // reads), so only the rows around the viewport are materialized. A
@@ -37,8 +39,9 @@ class EpubReaderChapterSelectionActivity final : public UiListActivity {
   void drawFooter() override;
 
  public:
+  void onExit() override;
   bool drawButtonHintDivider() const override { return true; }
   explicit EpubReaderChapterSelectionActivity(GfxRenderer& renderer, MappedInputManager& mappedInput,
-                                              const std::shared_ptr<Epub>& epub, int currentSpineIndex);
+                                              const std::shared_ptr<Epub>& epub, int& savedSelected, int& savedTop);
   void onEnter() override;
 };

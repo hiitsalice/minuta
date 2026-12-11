@@ -17,13 +17,17 @@ namespace fui = freeink::ui;
 EpubReaderChapterSelectionActivity::EpubReaderChapterSelectionActivity(GfxRenderer& renderer,
                                                                        MappedInputManager& mappedInput,
                                                                        const std::shared_ptr<Epub>& epub,
-                                                                       const int currentSpineIndex)
+                                                                       int& savedSelected, int& savedTop)
     : UiListActivity("EpubReaderChapterSelection", renderer, mappedInput),
       epub(epub),
-      currentSpineIndex(currentSpineIndex) {}
+      savedSelected(savedSelected),
+      savedTop(savedTop) {}
 
 void EpubReaderChapterSelectionActivity::onEnter() {
   UiListActivity::onEnter();
+  nav.selected = savedSelected;
+  nav.top = savedTop;
+  nav.followOnBuild = false;
 
   // The reader underneath pins its page-render glyph arenas while this
   // overlay is up. clearCache() is heap-adaptive: below the retention floor
@@ -38,15 +42,17 @@ void EpubReaderChapterSelectionActivity::onEnter() {
   if (!epub) {
     return;
   }
+}
 
-  // Start with the current chapter at the top of the viewport; the first
-  // screen build pulls the viewport to it (ListNav follow-on-build) and
-  // materializes the row window there (refreshTocWindow in buildScreen).
-  int tocIndex = epub->getTocIndexForSpineIndex(currentSpineIndex);
-  if (tocIndex == -1) {
-    tocIndex = 0;
+void EpubReaderChapterSelectionActivity::onExit() {
+  if (resetSavedPositionOnExit) {
+    savedSelected = 0;
+    savedTop = 0;
+  } else {
+    savedSelected = nav.selected;
+    savedTop = nav.top;
   }
-  nav.selected = tocIndex;
+  UiListActivity::onExit();
 }
 
 // Materialize the ListItem/label window starting at `start` (clamped). TOC
@@ -102,6 +108,7 @@ void EpubReaderChapterSelectionActivity::activateIndex(const int index) {
     finish();
   } else {
     setResult(ChapterResult{tocItem.spineIndex, tocItem.anchor});
+    resetSavedPositionOnExit = true;
     finish();
   }
 }

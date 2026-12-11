@@ -64,6 +64,8 @@ class EpubReaderActivity final : public ReaderActivity {
   bool pendingReadFolderMove = false;
   bool readerMenuCategoryExpanded[3] = {false, false, false};
   int readerMenuSelectedRow = 0;
+  int chapterSelectionSelected = 0;
+  int chapterSelectionTop = 0;
 
   void resetReaderMenuState();
 
