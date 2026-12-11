@@ -1119,6 +1119,7 @@ void EpubReaderActivity::renderBook() {
     const auto filepath = epub->getSpineItem(currentSpineIndex).href;
     LOG_DBG("ERS", "Loading file: %s, index: %d", filepath.c_str(), currentSpineIndex);
     section = std::unique_ptr<Section>(new Section(epub, currentSpineIndex, renderer));
+    ++sectionGeneration;
     partialRebuildStartFailed = false;
 
     const bool cacheLoaded = section->loadSectionFile(renderSpec);
@@ -1756,33 +1757,53 @@ void EpubReaderActivity::renderStatusBar() const {
   }
 
   // Several chapters can share one file: show the pages of the current chapter, not of the whole file.
+  // Cache the TOC anchors and their resolved page positions for this Section. renderStatusBar() runs
+  // more than once during some page renders, so repeating the TOC scan and findAnchor() calls here
+  // needlessly adds work to every page turn.
   int shownPage = currentPage;
   float shownCount = pageCount;
   if (section && epub) {
+    if (chapterProgressCacheGeneration != sectionGeneration ||
+        chapterProgressCacheSpineIndex != currentSpineIndex) {
+      chapterProgressAnchors.clear();
+      for (int i = 0; i < epub->getTocItemsCount(); i++) {
+        const auto entry = epub->getTocItem(i);
+        if (entry.spineIndex == currentSpineIndex && !entry.anchor.empty()) {
+          chapterProgressAnchors.push_back({entry.title, entry.anchor, std::nullopt});
+        }
+      }
+      chapterProgressCacheGeneration = sectionGeneration;
+      chapterProgressCacheSpineIndex = currentSpineIndex;
+      chapterProgressCacheResolved = false;
+    }
+
+    // A background section build can reveal anchors that were not available on an earlier page.
+    // Resolve them while building, then keep the completed positions for all subsequent page turns.
+    const bool sectionBuilding = section->isBuilding();
+    if (!chapterProgressCacheResolved || sectionBuilding) {
+      for (auto& entry : chapterProgressAnchors) {
+        entry.page = section->findAnchor(entry.anchor);
+      }
+      chapterProgressCacheResolved = !sectionBuilding;
+    }
+
     int chapterStart = -1;
     float chapterEnd = pageCount;
-    int anchoredChapters = 0;
     int unresolvedChapters = 0;  // chapters further on that are not laid out yet
     std::string chapterTitleInFile;
-    for (int i = 0; i < epub->getTocItemsCount(); i++) {
-      const auto entry = epub->getTocItem(i);
-      if (entry.spineIndex != currentSpineIndex || entry.anchor.empty()) {
-        continue;
-      }
-      anchoredChapters++;
-      const auto page = section->findAnchor(entry.anchor);
-      if (!page) {
+    for (const auto& entry : chapterProgressAnchors) {
+      if (!entry.page) {
         unresolvedChapters++;
         continue;
       }
-      if (*page <= section->currentPage && static_cast<int>(*page) >= chapterStart) {
-        chapterStart = *page;
+      if (*entry.page <= section->currentPage && *entry.page >= chapterStart) {
+        chapterStart = *entry.page;
         chapterTitleInFile = entry.title;
-      } else if (*page > section->currentPage && static_cast<float>(*page) < chapterEnd) {
-        chapterEnd = static_cast<float>(*page);
+      } else if (*entry.page > section->currentPage && static_cast<float>(*entry.page) < chapterEnd) {
+        chapterEnd = static_cast<float>(*entry.page);
       }
     }
-    if (anchoredChapters >= 2 && chapterStart >= 0) {
+    if (chapterProgressAnchors.size() >= 2 && chapterStart >= 0) {
       shownPage = currentPage - chapterStart;
       if (chapterEnd >= pageCount && unresolvedChapters > 0) {
         // The next chapter is not laid out yet: share what is left of the file between the chapters ahead.
