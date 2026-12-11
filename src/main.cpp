@@ -28,6 +28,8 @@
 #include <builtinFonts/all.h>
 
 #include <cstring>
+#include <chrono>
+#include <cstdlib>
 
 #include "CrossPointSettings.h"
 #include "CrossPointState.h"
@@ -221,7 +223,11 @@ static const char* randomBootGreeting() {
       "How are you doing?", "How's it going?", "How have you been?",
       "How are things?",    "Hope you’re doing well!", "Good to see you!",
   };
+#ifdef SIMULATOR
+  return messages[static_cast<size_t>(std::rand() % 6)];
+#else
   return messages[static_cast<size_t>(random(6))];
+#endif
 }
 
 static void saveSleepFrameBuffer() {
@@ -364,10 +370,9 @@ void setup() {
   }
 
 #ifdef SIMULATOR
-  // The host simulator's Arduino-compatible PRNG starts from the same default
-  // seed on every launch. Seed it from elapsed runtime so greeting selection
-  // does not repeat the same first result each time the simulator starts.
-  randomSeed(static_cast<unsigned long>(micros()));
+  // The simulator does not provide Arduino PRNG seeding, so seed the host C
+  // library PRNG used by the simulator-only greeting selection.
+  std::srand(static_cast<unsigned int>(std::chrono::steady_clock::now().time_since_epoch().count()));
 #endif
 
   HalSystem::checkPanic();
