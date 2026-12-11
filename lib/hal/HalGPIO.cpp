@@ -56,12 +56,14 @@ bool HalGPIO::verifyPowerButtonWakeup() {
   // M5Paper v1.1: the classic ESP32's reset-to-setup() latency exceeds a normal
   // wheel click, so a click wake is always released before this samples and
   // verification would re-sleep on every wake. Its wheel has hard external
-  // pull-ups, so the ghost-wake debounce this implements is not needed.
+  // pull-ups, so the held-power verification is not applicable there.
   if (BoardConfig::isM5PaperV11() || BoardConfig::ACTIVE.input.power < 0) {
     return true;
   }
 
-  constexpr unsigned long POWER_WAKE_STABILITY_MS = 10;
+  // Match the in-app sleep gesture: POWER must remain physically held for
+  // 700 ms after firmware begins verifying the wake press.
+  constexpr unsigned long POWER_WAKE_STABILITY_MS = 700;
   const bool heldAtFirstSample = inputMgr.isPowerButtonPhysicallyPressed();
   const unsigned long sampleStart = millis();
   inputMgr.update();
