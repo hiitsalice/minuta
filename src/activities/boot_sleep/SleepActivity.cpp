@@ -491,6 +491,7 @@ void SleepActivity::onEnter() {
   } else {
     GUI.drawPopup(renderer, randomSleepFarewell());
   }
+  delay(1500);
 
   switch (SETTINGS.sleepScreen) {
     case (CrossPointSettings::SLEEP_SCREEN_MODE::CUSTOM):
