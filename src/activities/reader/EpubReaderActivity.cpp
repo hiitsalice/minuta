@@ -364,6 +364,14 @@ void EpubReaderActivity::loop() {
     return;
   }
 
+  if (showIndexFailedMessage) {
+    if (millis() - indexFailedMessageTime >= ReaderUtils::POPUP_MESSAGE_DURATION_MS) {
+      showIndexFailedMessage = false;
+      requestUpdate();
+    }
+    return;
+  }
+
   // Someone else turned the screen while this reader was stacked (the control
   // center's orientation tile). Reflow before the next render, or the page
   // would be drawn with a layout built for the previous frame size.
@@ -481,12 +489,7 @@ void EpubReaderActivity::loop() {
     }
   }
 
-  if (showBookmarkMessage && (millis() - bookmarkMessageTime) >= ReaderUtils::BOOKMARK_MESSAGE_DURATION_MS) {
-    showBookmarkMessage = false;
-    requestUpdate();
-  }
-
-  if (showDictionaryMessage && (millis() - dictionaryMessageTime) >= ReaderUtils::BOOKMARK_MESSAGE_DURATION_MS) {
+  if (showDictionaryMessage && (millis() - dictionaryMessageTime) >= ReaderUtils::POPUP_MESSAGE_DURATION_MS) {
     showDictionaryMessage = false;
     requestUpdate();
   }
@@ -1073,6 +1076,12 @@ bool EpubReaderActivity::skipLoopDelay() {
 void EpubReaderActivity::renderBook() {
   if (!epub) return;
 
+  if (showIndexFailedMessage) {
+    renderer.clearScreen();
+    GUI.drawPopup(renderer, tr(STR_INDEX_FAILED));
+    return;
+  }
+
 #ifdef SIMULATOR
   // These two fixtures deliberately enter the real reader error-screen paths.
   // The hooks are absent from every hardware firmware build.
@@ -1083,6 +1092,8 @@ void EpubReaderActivity::renderBook() {
 
   const auto showBuildError = [this]() {
     renderer.clearScreen();
+    showIndexFailedMessage = true;
+    indexFailedMessageTime = millis();
     GUI.drawPopup(renderer, tr(STR_INDEX_FAILED));
     automaticPageTurnActive = false;
   };
@@ -1435,10 +1446,6 @@ void EpubReaderActivity::renderBook() {
   if (pendingScreenshot) {
     pendingScreenshot = false;
     ScreenshotUtil::takeScreenshot(renderer);
-  }
-
-  if (showBookmarkMessage) {
-    GUI.drawPopup(renderer, bookmarkRemoved ? tr(STR_BOOKMARK_REMOVED) : tr(STR_BOOKMARK_ADDED));
   }
 
   if (showDictionaryMessage) {
@@ -1926,7 +1933,6 @@ void EpubReaderActivity::addBookmark() {
                                        }),
                         cachedBookmarks.end());
   if (cachedBookmarks.size() != bookmarkCountBeforeToggle) {
-    bookmarkRemoved = true;
     currentPageBookmarked = false;
   } else {
     std::string pageText;
@@ -1950,7 +1956,6 @@ void EpubReaderActivity::addBookmark() {
       entry.hasVisibleTextOffset = true;
     }
     cachedBookmarks.insert(cachedBookmarks.begin(), entry);
-    bookmarkRemoved = false;
     currentPageBookmarked = true;
   }
 

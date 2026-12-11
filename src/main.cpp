@@ -216,6 +216,14 @@ void restartToHomeAfterStorageHandoff() {
 
 constexpr char SLEEP_FRAME_FILE[] = "/.crosspoint/sleep_frame.bin";
 
+static const char* randomBootGreeting() {
+  static constexpr const char* messages[] = {
+      "How are you doing?", "How's it going?", "How have you been?",
+      "How are things?",    "Hope you’re doing well!", "Good to see you!",
+  };
+  return messages[static_cast<size_t>(random(6))];
+}
+
 static void saveSleepFrameBuffer() {
   HalFile file;
   if (!Storage.openFileForWrite("SLP", SLEEP_FRAME_FILE, file)) return;
@@ -242,9 +250,6 @@ void enterDeepSleep(bool fromTimeout = false) {
   HalPowerManager::Lock powerLock;  // Ensure we are at normal CPU frequency for sleep preparation
   APP_STATE.lastSleepFromReader = activityManager.isReaderActivity();
 
-  const bool isQuickResumeSleep =
-      fromTimeout &&
-      SETTINGS.quickResumeSleepScreen == CrossPointSettings::QUICK_RESUME_SLEEP_SCREEN::QUICK_RESUME_AFTER_TIMEOUT;
   // Every sleep mode leaves a complete retained frame on the e-ink panel. Keep
   // it visible until the first useful reader or home paint replaces it.
   APP_STATE.showBootScreen = false;
@@ -256,12 +261,10 @@ void enterDeepSleep(bool fromTimeout = false) {
   deepSleepInProgress = true;
   activityManager.goToSleep(fromTimeout);
 
-  if (isQuickResumeSleep) {
-    saveSleepFrameBuffer();
-  } else if (Storage.exists(SLEEP_FRAME_FILE)) {
-    // A stale Quick Resume frame must not replace the selected sleep screen during wake.
-    Storage.remove(SLEEP_FRAME_FILE);
-  }
+  // Preserve the exact sleep screen so the wake greeting can be drawn over it
+  // after the framebuffer is reinitialised on the next boot.
+  Storage.remove(SLEEP_FRAME_FILE);
+  saveSleepFrameBuffer();
 
   // Tear down WiFi so the modem power domain isn't held alive across deep sleep.
   // Wake from deep sleep is effectively a chip reset, so no state needs to survive.
@@ -436,10 +439,16 @@ void setup() {
       // panel keeps showing the pre-reboot popup until that first paint lands.
       break;
     case BootResume::SplashlessWake:
-      // Minuta always shows its boot screen on a normal hardware boot/wake.
-      // Re-arm the flag first so a failed boot cannot leave splash suppressed.
+      // Restore the sleep screen framebuffer before showing the wake greeting,
+      // so the popup appears over the same background that was left on the panel.
       APP_STATE.showBootScreen = true;
       APP_STATE.saveToFile();
+      if (loadSleepFrameBuffer()) {
+        GUI.drawPopup(renderer, randomBootGreeting());
+        delay(1500);
+      } else {
+        LOG_DBG("MAIN", "Sleep frame unavailable; skipping wake greeting");
+      }
       activityManager.goToBoot();
       break;
     case BootResume::Splash:
