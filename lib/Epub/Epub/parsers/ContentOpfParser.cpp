@@ -220,7 +220,8 @@ void XMLCALL ContentOpfParser::startElement(void* userData, const XML_Char* name
       }
     }
 
-    if (mediaType == MEDIA_TYPE_NCX) {
+    // Some books label their toc.ncx as plain "text/xml", so the file name counts too.
+    if (mediaType == MEDIA_TYPE_NCX || (href.size() > 4 && href.compare(href.size() - 4, 4, ".ncx") == 0)) {
       if (self->tocNcxPath.empty()) {
         self->tocNcxPath = href;
       } else {

@@ -9,9 +9,11 @@
 #include <deque>
 
 #include "FsHelpers.h"
+#include "TocPageBuilder.h"
 
 namespace {
-constexpr uint8_t BOOK_CACHE_VERSION = 10;  // v10: ignore ambiguous guide text references
+constexpr uint8_t BOOK_CACHE_VERSION =
+    11;  // v11: chapter list for books without one, Contents entry, NCX found by name
 constexpr char bookBinFile[] = "/book.bin";
 constexpr char tmpSpineBinFile[] = "/spine.bin.tmp";
 constexpr char tmpTocBinFile[] = "/toc.bin.tmp";
@@ -131,12 +133,17 @@ bool BookMetadataCache::beginTocPass() {
     useSpineHrefIndex = false;
   }
 
+  contentsPage = ContentsPage();
+
   // Wrapper OOM is fine: createTocEntry falls back to unbuffered writes.
   passOut = makeUniqueNoThrow<serialization::BufferedFileWriter>(tocFile, BUILD_IO_BUFFER_SIZE);
   return true;
 }
 
 bool BookMetadataCache::endTocPass() {
+  if (contentsPage.set && !contentsPage.inserted) {
+    insertContentsEntry();
+  }
   const bool flushed = !passOut || passOut->flush();
   passOut.reset();
   if (!flushed) {
@@ -446,13 +453,69 @@ void BookMetadataCache::createTocEntry(const std::string& title, const std::stri
 
   // Compose the title to NFC at index time so the cache stores precomposed glyphs;
   // device fonts have no combining-mark positioning, so NFD titles render broken.
-  const TocEntry entry(utf8ComposeNfc(title), href, anchor, level, spineIndex);
+  addTocEntry(TocEntry(utf8ComposeNfc(title), href, anchor, level, spineIndex));
+}
+
+// Writes a table-of-contents entry. The contents page gets an entry of its own, right before the first entry
+// that lies further on in the book, unless the book lists it itself.
+void BookMetadataCache::addTocEntry(TocEntry entry) {
+  if (contentsPage.set) {
+    const bool booksOwnContentsEntry = TocPageBuilder::isContentsTitle(entry.title);
+    if (booksOwnContentsEntry) {
+      if (contentsPage.inserted) {
+        return;  // the contents page is already listed
+      }
+      contentsPage.inserted = true;  // the book lists its contents page itself
+    } else if (!contentsPage.inserted && entry.spineIndex > contentsPage.spineIndex) {
+      insertContentsEntry();
+    }
+  }
+  writeTocEntryNow(entry);
+}
+
+void BookMetadataCache::insertContentsEntry() {
+  contentsPage.inserted = true;
+  writeTocEntryNow(TocEntry("Contents", contentsPage.href, "", 1, static_cast<int16_t>(contentsPage.spineIndex)));
+}
+
+void BookMetadataCache::writeTocEntryNow(const TocEntry& entry) {
   if (passOut) {
     writeTocEntryTo(*passOut, entry);
   } else {
     writeTocEntry(tocFile, entry);
   }
   tocCount++;
+}
+
+std::vector<std::string> BookMetadataCache::spineHrefs(const size_t maxCount) {
+  std::vector<std::string> hrefs;
+  if (!buildMode || !spineFile) {
+    return hrefs;
+  }
+  const size_t count = std::min<size_t>(spineCount, maxCount);
+  hrefs.reserve(count);
+  spineFile.seek(0);
+  for (size_t i = 0; i < count; i++) {
+    hrefs.push_back(readSpineEntry(spineFile).href);
+  }
+  spineFile.seek(0);
+  return hrefs;
+}
+
+void BookMetadataCache::resetTocEntries() {
+  if (!buildMode || !tocFile) {
+    return;
+  }
+  passOut.reset();
+  tocFile.close();
+  Storage.remove((cachePath + tmpTocBinFile).c_str());
+  if (!Storage.openFileForWrite("BMC", cachePath + tmpTocBinFile, tocFile)) {
+    LOG_ERR("BMC", "Could not reopen toc tmp file");
+    return;
+  }
+  passOut = makeUniqueNoThrow<serialization::BufferedFileWriter>(tocFile, BUILD_IO_BUFFER_SIZE);
+  tocCount = 0;
+  contentsPage.inserted = false;
 }
 
 /* ============= READING / LOADING FUNCTIONS ================ */

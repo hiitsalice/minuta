@@ -9,6 +9,7 @@
 #include <Utf8.h>
 #include <ZipFile.h>
 
+#include "Epub/HeadingTocGenerator.h"
 #include "Epub/parsers/ContainerParser.h"
 #include "Epub/parsers/ContentOpfParser.h"
 #include "Epub/parsers/TocNavParser.h"
@@ -517,6 +518,9 @@ bool Epub::load(const bool buildIfMissing, const bool skipLoadingCss) {
 
   bool tocParsed = false;
 
+  // Find the contents page when the book does not list it.
+  HeadingTocGenerator::prepare(*this, *bookMetadataCache);
+
   // Try EPUB 3 nav document first (preferred)
   if (!tocNavItem.empty()) {
     LOG_DBG("EBP", "Attempting to parse EPUB 3 nav document");
@@ -532,6 +536,11 @@ bool Epub::load(const bool buildIfMissing, const bool skipLoadingCss) {
   if (!tocParsed) {
     LOG_ERR("EBP", "Warning: Could not parse any TOC format");
     // Continue anyway - book will work without TOC
+  }
+
+  // A book without a usable chapter list gets one built from the chapter headings in its pages.
+  if (bookMetadataCache->tocEntriesSoFar() < HeadingTocGenerator::MIN_USABLE_TOC_ENTRIES) {
+    HeadingTocGenerator::generate(*this, *bookMetadataCache);
   }
 
   if (!bookMetadataCache->endTocPass()) {

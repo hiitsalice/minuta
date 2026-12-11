@@ -984,6 +984,51 @@ bool EpubReaderActivity::skipPages(int amount) {
   if (!section) return false;
   if (amount > 0 && infoScreenBlocksNext) return false;
   if (amount <= 0 && infoScreenBlocksPrev) return false;
+
+  // Several chapters can share one file: these are the anchors of the TOC entries pointing into a file.
+  const auto chapterAnchors = [this](const int spineIndex) {
+    std::vector<std::string> anchors;
+    for (int i = 0; i < epub->getTocItemsCount(); i++) {
+      const auto entry = epub->getTocItem(i);
+      if (entry.spineIndex == spineIndex && !entry.anchor.empty()) {
+        anchors.push_back(entry.anchor);
+      }
+    }
+    return anchors;
+  };
+  if (amount > 0) {
+    // Next chapter inside this file, when the file holds more than one.
+    for (const auto& anchor : chapterAnchors(currentSpineIndex)) {
+      const auto page = section->findAnchor(anchor);
+      if (!page) {
+        if (section->isBuilding()) {  // not laid out yet, so it lies further on
+          RenderLock lock;
+          pendingAnchor = anchor;
+          nextPageNumber = 0;
+          section.reset();
+          return true;
+        }
+        continue;
+      }
+      if (*page > section->currentPage) {
+        section->currentPage = *page;
+        return true;
+      }
+    }
+  } else {
+    // Previous chapter inside this file: the closest chapter start before the current page.
+    int target = -1;
+    for (const auto& anchor : chapterAnchors(currentSpineIndex)) {
+      const auto page = section->findAnchor(anchor);
+      if (page && *page<section->currentPage&& static_cast<int>(*page)> target) {
+        target = *page;
+      }
+    }
+    if (target >= 0) {
+      section->currentPage = target;
+      return true;
+    }
+  }
   if (amount > 0) {
     RenderLock lock;
     nextPageNumber = 0;
@@ -998,6 +1043,10 @@ bool EpubReaderActivity::skipPages(int amount) {
       RenderLock lock;
       nextPageNumber = 0;
       currentSpineIndex--;
+      const auto previousAnchors = chapterAnchors(currentSpineIndex);
+      if (!previousAnchors.empty()) {
+        pendingAnchor = previousAnchors.back();  // land on the last chapter of that file
+      }
       section.reset();
       return true;
     }
@@ -1706,7 +1755,48 @@ void EpubReaderActivity::renderStatusBar() const {
     title = epub ? epub->getTitle() : "";
   }
 
-  GUI.drawStatusBar(renderer, bookProgress, currentPage, pageCount, title, 0, textYOffset, true, currentPageBookmarked,
+  // Several chapters can share one file: show the pages of the current chapter, not of the whole file.
+  int shownPage = currentPage;
+  float shownCount = pageCount;
+  if (section && epub) {
+    int chapterStart = -1;
+    float chapterEnd = pageCount;
+    int anchoredChapters = 0;
+    int unresolvedChapters = 0;  // chapters further on that are not laid out yet
+    std::string chapterTitleInFile;
+    for (int i = 0; i < epub->getTocItemsCount(); i++) {
+      const auto entry = epub->getTocItem(i);
+      if (entry.spineIndex != currentSpineIndex || entry.anchor.empty()) {
+        continue;
+      }
+      anchoredChapters++;
+      const auto page = section->findAnchor(entry.anchor);
+      if (!page) {
+        unresolvedChapters++;
+        continue;
+      }
+      if (*page <= section->currentPage && static_cast<int>(*page) >= chapterStart) {
+        chapterStart = *page;
+        chapterTitleInFile = entry.title;
+      } else if (*page > section->currentPage && static_cast<float>(*page) < chapterEnd) {
+        chapterEnd = static_cast<float>(*page);
+      }
+    }
+    if (anchoredChapters >= 2 && chapterStart >= 0) {
+      shownPage = currentPage - chapterStart;
+      if (chapterEnd >= pageCount && unresolvedChapters > 0) {
+        // The next chapter is not laid out yet: share what is left of the file between the chapters ahead.
+        chapterEnd = static_cast<float>(chapterStart) +
+                     (pageCount - static_cast<float>(chapterStart)) / static_cast<float>(unresolvedChapters + 1);
+      }
+      shownCount = chapterEnd - static_cast<float>(chapterStart);
+      if (sb.titleMode == CrossPointSettings::STATUS_BAR_TITLE::CHAPTER_TITLE) {
+        title = chapterTitleInFile;
+      }
+    }
+  }
+
+  GUI.drawStatusBar(renderer, bookProgress, shownPage, shownCount, title, 0, textYOffset, true, currentPageBookmarked,
                     section ? section->isBuilding() : false);
 
   if (automaticPageTurnActive) {

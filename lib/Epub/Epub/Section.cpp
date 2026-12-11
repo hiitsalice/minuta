@@ -6,6 +6,8 @@
 #include <Serialization.h>
 
 #include "Epub/css/CssParser.h"
+#include "HeadingTocGenerator.h"
+#include "HtmlHeadings.h"
 #include "Page.h"
 #include "hyphenation/Hyphenator.h"
 #include "parsers/ChapterHtmlSlimParser.h"
@@ -67,6 +69,18 @@ constexpr uint32_t HEADER_SIZE = sizeof(uint8_t) + sizeof(int) + sizeof(float) +
                                  sizeof(uint16_t) + sizeof(uint16_t) + sizeof(uint16_t) + sizeof(bool) + sizeof(bool) +
                                  sizeof(uint8_t) + sizeof(bool) + sizeof(uint32_t) + sizeof(uint32_t) +
                                  sizeof(uint32_t) + sizeof(uint32_t) + sizeof(uint32_t);
+
+// Streams a spine page. In a book whose chapter list was built from headings, the headings get the ids the list
+// points at; every other page is copied as it is.
+bool streamSpineHtml(const Epub& epub, const int spineIndex, const std::string& href, Print& out) {
+  if (!HeadingTocGenerator::hasGeneratedAnchors(epub, spineIndex)) {
+    return epub.readItemContentsToStream(href, out, 8192);
+  }
+  HtmlHeadings::Pass pass(&out);
+  const bool ok = epub.readItemContentsToStream(href, pass, 8192);
+  pass.finish();
+  return ok;
+}
 }  // namespace
 
 // Out-of-line so the unique_ptr<ChapterHtmlSlimParser> in BuildContext can be
@@ -316,7 +330,7 @@ bool Section::startBuild(const ReaderRenderSpec& spec, const std::function<void(
       // Larger chunks mean far fewer SD writes inflating the HTML; a 1KB chunk turned a 584KB
       // single-spine novel into ~570 tiny writes (multi-second). 8KB keeps the transient buffers
       // small while cutting the write count 8x.
-      streamed = epub->readItemContentsToStream(localPath, tmpHtml, 8192);
+      streamed = streamSpineHtml(*epub, spineIndex, localPath, tmpHtml);
       fileSize = tmpHtml.size();
       // Explicitly close() file before calling Storage.remove()
       tmpHtml.close();
@@ -733,9 +747,7 @@ std::unique_ptr<Page> Section::loadPageDuringBuild(const int page) {
   if (p) {
     p->visibleTextOffset = build_->lut[page].visibleTextOffset;
     p->visibleTextEndOffset =
-        page + 1 < static_cast<int>(build_->lut.size())
-            ? build_->lut[page + 1].visibleTextOffset
-            : UINT32_MAX;
+        page + 1 < static_cast<int>(build_->lut.size()) ? build_->lut[page + 1].visibleTextOffset : UINT32_MAX;
   }
   return p;
 }
@@ -775,8 +787,7 @@ std::unique_ptr<Page> Section::loadPageAt(const int page) const {
     p->visibleTextOffset = visibleTextOffset;
 
     uint32_t nextVisibleTextOffset = UINT32_MAX;
-    if (page + 1 < pageCount &&
-        visibleLutOffset >= HEADER_SIZE &&
+    if (page + 1 < pageCount && visibleLutOffset >= HEADER_SIZE &&
         visibleLutOffset + sizeof(uint32_t) * static_cast<uint32_t>(page + 1) + sizeof(uint32_t) <= f.size()) {
       f.seek(visibleLutOffset + sizeof(uint32_t) * static_cast<uint32_t>(page + 1));
       serialization::readPod(f, nextVisibleTextOffset);

@@ -4,6 +4,7 @@
 #include <HalStorage.h>
 
 #include <algorithm>
+#include <cstdint>
 #include <deque>
 #include <memory>
 #include <string>
@@ -79,6 +80,20 @@ class BookMetadataCache {
 
   static constexpr uint16_t LARGE_SPINE_THRESHOLD = 400;
 
+  void addTocEntry(TocEntry entry);
+  void writeTocEntryNow(const TocEntry& entry);
+  void insertContentsEntry();
+
+  // The book's contents page, when the book does not list it in its table of contents: it gets an entry of its
+  // own ("Contents"), placed right before the first entry that lies further on in the book.
+  struct ContentsPage {
+    bool set = false;
+    bool inserted = false;
+    int spineIndex = 0;
+    std::string href;
+  };
+  ContentsPage contentsPage;
+
   // FNV-1a 64-bit hash function
   static uint64_t fnvHash64(const std::string& s) {
     uint64_t hash = 14695981039346656037ull;
@@ -109,6 +124,17 @@ class BookMetadataCache {
   bool beginTocPass();
   void createTocEntry(const std::string& title, const std::string& href, const std::string& anchor, uint8_t level);
   bool endTocPass();
+  // Number of TOC entries created so far in this pass.
+  int tocEntriesSoFar() const { return tocCount; }
+  int spineItemCount() const { return spineCount; }
+  // Hrefs of the first `maxCount` spine items, in order. Only valid during the TOC pass.
+  std::vector<std::string> spineHrefs(size_t maxCount = SIZE_MAX);
+  // Registers the contents page of the book (see ContentsPage). Call during the TOC pass, before the entries.
+  void setContentsPage(const int spineIndex, const std::string& href) {
+    contentsPage = {true, false, spineIndex, href};
+  }
+  // Throws away the TOC entries created so far in this pass.
+  void resetTocEntries();
   bool endWrite();
   bool cleanupTmpFiles() const;
 
