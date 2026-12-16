@@ -96,7 +96,8 @@ void StatusBarSettingsActivity::handleSelection() {
       SETTINGS.statusBarProgressBar = (SETTINGS.statusBarProgressBar + 1) % PROGRESS_BAR_ITEMS;
       break;
     case ITEM_PROGRESS_BAR_THICKNESS:
-      SETTINGS.statusBarProgressBarThickness = (SETTINGS.statusBarProgressBarThickness + 1) % PROGRESS_BAR_THICKNESS_ITEMS;
+      SETTINGS.statusBarProgressBarThickness =
+          (SETTINGS.statusBarProgressBarThickness + 1) % PROGRESS_BAR_THICKNESS_ITEMS;
       break;
     case ITEM_TITLE:
       SETTINGS.statusBarTitle = (SETTINGS.statusBarTitle + 1) % TITLE_ITEMS;
@@ -160,7 +161,7 @@ void StatusBarSettingsActivity::buildScreen(UiScreen& screen) {
   props.items = rowItems_;
   props.count = static_cast<uint16_t>(MAX_STATUS_BAR_ITEMS);
   props.action = ACTION_ROW;
-  props.valueInset = 3;               // air between the value and the row edge
+  props.valueInset = 3;  // air between the value and the row edge
   props.rowHeight = static_cast<int16_t>(UITheme::getInstance().getMetrics().listRowHeight);
   props.rowGap = 0;
   props.labelText = screen.theme().smallText;
@@ -195,11 +196,6 @@ void StatusBarSettingsActivity::render(RenderLock&&) {
 
   // Anchor the preview as a footer directly above the button hints.
   GUI.drawStatusBar(renderer, 75, 8, 32, title, metrics.buttonHintsHeight, 0, false);
-
-  renderer.drawCenteredText(SMALL_FONT_ID,
-                            renderer.getScreenHeight() - UITheme::getInstance().getStatusBarHeight() -
-                                metrics.buttonHintsHeight - verticalPreviewTextPadding,
-                            tr(STR_PREVIEW));
 
   renderer.displayBuffer();
 }

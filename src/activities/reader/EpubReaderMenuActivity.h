@@ -93,7 +93,7 @@ class EpubReaderMenuActivity final : public UiListActivity {
   uint8_t selectedPageTurnOption = 0;
   const std::vector<StrId> orientationLabels = {StrId::STR_PORTRAIT, StrId::STR_LANDSCAPE_CW, StrId::STR_INVERTED,
                                                 StrId::STR_LANDSCAPE_CCW};
-  const std::vector<const char*> pageTurnLabels = {I18N.get(StrId::STR_STATE_OFF), "5", "10", "20", "30", "60"};
+  const std::vector<const char*> pageTurnLabels = {I18N.get(StrId::STR_STATE_OFF), "5", "10", "15", "20", "30", "60"};
   int currentPage = 0;
   int totalPages = 0;
   int bookProgressPercent = 0;

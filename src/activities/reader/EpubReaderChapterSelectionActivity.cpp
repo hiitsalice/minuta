@@ -25,8 +25,9 @@ EpubReaderChapterSelectionActivity::EpubReaderChapterSelectionActivity(GfxRender
 
 void EpubReaderChapterSelectionActivity::onEnter() {
   UiListActivity::onEnter();
-  nav.selected = savedSelected;
-  nav.top = savedTop;
+  // Always open on the top row, wherever the reader menu was left.
+  nav.selected = 0;
+  nav.top = 0;
   nav.followOnBuild = false;
 
   // The reader underneath pins its page-render glyph arenas while this

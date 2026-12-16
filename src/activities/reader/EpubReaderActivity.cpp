@@ -46,7 +46,9 @@ namespace {
 // X4 overlays require a half refresh after grayscale page rendering.
 bool xteinkClassPanel() { return gpio.isXteinkDevice(); }
 
-constexpr int PAGE_TURN_SECONDS[] = {1, 5, 10, 20, 30, 60};
+constexpr int PAGE_TURN_SECONDS[] = {1, 5, 10, 15, 20, 30, 60};
+// After the bar is full it stays on screen this long before the page turns.
+constexpr unsigned long AUTO_TURN_FULL_HOLD_MS = 500UL;
 constexpr size_t initialBookmarkCacheCapacity = 16;
 constexpr float bookmarkProgressEpsilon = 0.0001f;
 
@@ -482,10 +484,16 @@ void EpubReaderActivity::loop() {
       return;
     }
 
-    if ((millis() - lastPageTurnTime) >= pageTurnDuration) {
+    const unsigned long autoTurnElapsed = millis() - lastPageTurnTime;
+    if (autoTurnElapsed >= pageTurnDuration + AUTO_TURN_FULL_HOLD_MS) {
       pageTurn(true);
       requestUpdate();
       return;
+    }
+    // Redraw the bar each time another part fills up.
+    const int autoTurnPartsNow = std::min(static_cast<int>(autoTurnElapsed / autoTurnPartMs), autoTurnParts);
+    if (autoTurnPartsNow != autoTurnDrawnParts) {
+      requestUpdate();
     }
   }
 
@@ -661,6 +669,7 @@ void EpubReaderActivity::resetReaderMenuState() {
     expanded = false;
   }
   readerMenuSelectedRow = 0;
+  goToPercentBase = -1;
 }
 
 void EpubReaderActivity::onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction action) {
@@ -797,12 +806,19 @@ void EpubReaderActivity::onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction 
       break;
     }
     case EpubReaderMenuActivity::MenuAction::GO_TO_PERCENT: {
-      float bookProgress = 0.0f;
-      if (epub && epub->getBookSize() > 0 && section && section->pageCount > 0) {
-        const float chapterProgress = static_cast<float>(section->currentPage) / static_cast<float>(section->pageCount);
-        bookProgress = epub->calculateProgress(currentSpineIndex, chapterProgress) * 100.0f;
+      // Work the percent out once, the first time Go To % is opened from the menu, and keep it
+      // when coming back from this screen, so it never falls back to 0%.
+      if (goToPercentBase < 0) {
+        const int goToTotalPages = section ? section->estimatedTotalPages() : cachedChapterTotalPageCount;
+        float bookProgress = 0.0f;
+        if (epub && epub->getBookSize() > 0 && goToTotalPages > 0) {
+          const int goToPage = section ? section->currentPage : nextPageNumber;
+          const float chapterProgress = static_cast<float>(goToPage) / static_cast<float>(goToTotalPages);
+          bookProgress = epub->calculateProgress(currentSpineIndex, chapterProgress) * 100.0f;
+        }
+        goToPercentBase = clampPercent(static_cast<int>(bookProgress + 0.5f));
       }
-      const int initialPercent = clampPercent(static_cast<int>(bookProgress + 0.5f));
+      const int initialPercent = goToPercentBase;
       startActivityForResult(
           std::make_unique<EpubReaderPercentSelectionActivity>(renderer, mappedInput, initialPercent),
           [this](const ActivityResult& result) {
@@ -908,6 +924,12 @@ void EpubReaderActivity::toggleAutoPageTurn(const uint8_t selectedPageTurnOption
 
   lastPageTurnTime = millis();
   pageTurnDuration = 1000UL * PAGE_TURN_SECONDS[selectedPageTurnOption];
+  // 5s: five 1s parts; 60s: six 10s parts; everything else: 5s parts.
+  const int turnSeconds = PAGE_TURN_SECONDS[selectedPageTurnOption];
+  const int partSeconds = turnSeconds == 5 ? 1 : (turnSeconds == 60 ? 10 : 5);
+  autoTurnPartMs = 1000UL * partSeconds;
+  autoTurnParts = turnSeconds / partSeconds;
+  autoTurnDrawnParts = 0;
   automaticPageTurnActive = true;
 
   const uint8_t statusBarHeight = UITheme::getInstance().getStatusBarHeight();
@@ -1828,20 +1850,38 @@ void EpubReaderActivity::renderStatusBar() const {
                     section ? section->isBuilding() : false);
 
   if (automaticPageTurnActive) {
-    const std::string autoTurnText = tr(STR_AUTO_TURN_ENABLED);
-
     int orientedMarginTop, orientedMarginRight, orientedMarginBottom, orientedMarginLeft;
     renderer.getOrientedViewableTRBL(&orientedMarginTop, &orientedMarginRight, &orientedMarginBottom,
                                      &orientedMarginLeft);
+    const auto& autoTurnMetrics = UITheme::getInstance().getMetrics();
 
-    const uint8_t statusBarHeight = UITheme::getInstance().getStatusBarHeight();
-    const int statusTextLineHeight = renderer.getLineHeight(SMALL_FONT_ID);
-    const int autoTurnY = statusBarHeight + orientedMarginBottom - 1 - statusTextLineHeight + 3;
+    // Bottom of the status text line when the largest progress bar is selected,
+    // measured up from the very bottom of the screen.
+    const int largestBarPx = (CrossPointSettings::PROGRESS_BAR_THICK + 1) * 2;
+    const int largestStatusHeight =
+        autoTurnMetrics.statusBarVerticalMargin + largestBarPx + autoTurnMetrics.progressBarMarginTop;
+    const int statusTextTop = renderer.getScreenHeight() - (largestStatusHeight + orientedMarginBottom + 1 + 3) + 2;
+    const int statusTextBottom = statusTextTop + renderer.getLineHeight(SMALL_FONT_ID);
 
-    const int autoTurnX = (renderer.getScreenWidth() -
-                           renderer.getTextWidth(SMALL_FONT_ID, autoTurnText.c_str(), EpdFontFamily::ITALIC)) /
-                          2;
-    renderer.drawText(SMALL_FONT_ID, autoTurnX, autoTurnY, autoTurnText.c_str(), true, EpdFontFamily::ITALIC);
+    // Same thickness as the drawn medium status bar progress.
+    const int mediumBarPx = (CrossPointSettings::PROGRESS_BAR_NORMAL + 1) * 2 + 3 + (orientedMarginBottom - 1);
+    const int barHeight = std::max(mediumBarPx, 6);
+    // Top of the bar: as far below the top edge as the status text bottom is above the bottom edge.
+    const int barTop = renderer.getScreenHeight() - statusTextBottom;
+
+    // Parts filled so far: one per autoTurnPartMs, all of them once the time is up.
+    const int partsFilled = std::min(static_cast<int>((millis() - lastPageTurnTime) / autoTurnPartMs), autoTurnParts);
+    autoTurnDrawnParts = partsFilled;
+
+    // Drawn like the SD card update progress bar: outline plus inset fill.
+    const int barWidth = renderer.getScreenWidth() / 2;
+    const int barLeft = (renderer.getScreenWidth() - barWidth) / 2;
+    renderer.fillRect(barLeft, barTop, barWidth, barHeight, false);
+    renderer.drawRect(barLeft, barTop, barWidth, barHeight);
+    const int fillWidth = (barWidth - 4) * partsFilled / autoTurnParts;
+    if (fillWidth > 0) {
+      renderer.fillRect(barLeft + 2, barTop + 2, fillWidth, barHeight - 4);
+    }
   }
 }
 
