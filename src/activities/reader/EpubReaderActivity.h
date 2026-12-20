@@ -47,10 +47,11 @@ class EpubReaderActivity final : public ReaderActivity {
   static constexpr uint8_t MAX_PAGE_LOAD_RETRIES = 3;
   bool skipNextButtonCheck = false;
   bool automaticPageTurnActive = false;
-  unsigned long autoTurnPartMs = 1000UL;  // length of one bar part
-  int autoTurnParts = 1;                  // number of parts the bar is divided into
-  mutable int autoTurnDrawnParts = 0;     // parts shown by the last render
-  int goToPercentBase = -1;               // book % when Go To % was first opened from the menu (-1 = unset)
+  unsigned long autoTurnPartMs = 1000UL;   // length of one bar part
+  int autoTurnParts = 1;                   // number of parts the bar is divided into
+  mutable int autoTurnDrawnParts = 0;      // parts shown by the last render
+  bool autoTurnPartRenderPending = false;  // bar-only redraw in progress
+  int goToPercentBase = -1;                // book % when Go To % was first opened from the menu (-1 = unset)
   enum class PendingWordSelect { None, Highlight, Dictionary };
   PendingWordSelect pendingWordSelect = PendingWordSelect::None;
   bool showDictionaryMessage = false;

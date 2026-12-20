@@ -480,7 +480,10 @@ void EpubReaderActivity::loop() {
     }
 
     if (RenderLock::peek()) {
-      lastPageTurnTime = millis();
+      // A render after a page turn restarts the page timer; a bar-only redraw must not.
+      if (!autoTurnPartRenderPending) {
+        lastPageTurnTime = millis();
+      }
       return;
     }
 
@@ -493,7 +496,11 @@ void EpubReaderActivity::loop() {
     // Redraw the bar each time another part fills up.
     const int autoTurnPartsNow = std::min(static_cast<int>(autoTurnElapsed / autoTurnPartMs), autoTurnParts);
     if (autoTurnPartsNow != autoTurnDrawnParts) {
+      autoTurnPartRenderPending = true;
+      fastRefreshOnce = true;  // plain fast refresh, not counted toward the full-refresh schedule
       requestUpdate();
+    } else {
+      autoTurnPartRenderPending = false;
     }
   }
 
@@ -1865,9 +1872,10 @@ void EpubReaderActivity::renderStatusBar() const {
 
     // Same thickness as the drawn medium status bar progress.
     const int mediumBarPx = (CrossPointSettings::PROGRESS_BAR_NORMAL + 1) * 2 + 3 + (orientedMarginBottom - 1);
-    const int barHeight = std::max(mediumBarPx, 6);
+    const int barHeight = std::max(mediumBarPx / 2, 4);  // half the medium progress bar
+    const int autoTurnInset = barHeight >= 8 ? 2 : 1;    // gap between outline and fill
     // Top of the bar: as far below the top edge as the status text bottom is above the bottom edge.
-    const int barTop = renderer.getScreenHeight() - statusTextBottom;
+    const int barTop = renderer.getScreenHeight() - statusTextBottom + 12;
 
     // Parts filled so far: one per autoTurnPartMs, all of them once the time is up.
     const int partsFilled = std::min(static_cast<int>((millis() - lastPageTurnTime) / autoTurnPartMs), autoTurnParts);
@@ -1878,9 +1886,9 @@ void EpubReaderActivity::renderStatusBar() const {
     const int barLeft = (renderer.getScreenWidth() - barWidth) / 2;
     renderer.fillRect(barLeft, barTop, barWidth, barHeight, false);
     renderer.drawRect(barLeft, barTop, barWidth, barHeight);
-    const int fillWidth = (barWidth - 4) * partsFilled / autoTurnParts;
+    const int fillWidth = (barWidth - 2 * autoTurnInset) * partsFilled / autoTurnParts;
     if (fillWidth > 0) {
-      renderer.fillRect(barLeft + 2, barTop + 2, fillWidth, barHeight - 4);
+      renderer.fillRect(barLeft + autoTurnInset, barTop + autoTurnInset, fillWidth, barHeight - 2 * autoTurnInset);
     }
   }
 }
