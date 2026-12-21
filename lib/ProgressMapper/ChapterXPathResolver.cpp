@@ -96,7 +96,7 @@ class ParagraphTextCounter final : public Print {
   bool ok() const { return parser != nullptr && parseOk; }
 
   bool finish() {
-    if (!parser || !parseOk || stopped) {
+    if (!parser || !parseOk) {
       return parseOk;
     }
 
@@ -110,7 +110,7 @@ class ParagraphTextCounter final : public Print {
   size_t write(uint8_t c) override { return write(&c, 1); }
 
   size_t write(const uint8_t* buffer, size_t size) override {
-    if (!parser || !parseOk || stopped) {
+    if (!parser || !parseOk) {
       return size;
     }
 
@@ -187,11 +187,9 @@ class ParagraphTextCounter final : public Print {
     visibleChars += countUtf8Codepoints(data, len);
   }
 
- private:
   XML_Parser parser = nullptr;
   bool parseOk = true;
   bool insideBody = false;
-  bool stopped = false;
   int depth = 0;
   int bodyDepth = -1;
   int paragraphDepth = 0;
@@ -281,9 +279,7 @@ class XPathParagraphResolver final : public Print {
     // Count both <p> and <li> as paragraph-like positions, matching how the section
     // layout tracks them (xpathParagraphIndex and xpathListItemIndex). This ensures
     // progress in list items maps to the correct XPath.
-    if (name == "p") {
-      paragraphCount++;
-    } else if (name == "li") {
+    if (name == "p" || name == "li") {
       paragraphCount++;
     }
     if (paragraphCount == targetParagraph) {
@@ -490,9 +486,9 @@ class XPathProgressResolver final : public Print {
     const size_t nextVisibleChars = visibleChars + codepointCount;
     if (targetVisibleChar <= nextVisibleChars) {
       const size_t delta = targetVisibleChar - visibleChars;
-      const int texNode = textNodeIndexStack.empty() ? 0 : textNodeIndexStack.back();
+      const int textNode = textNodeIndexStack.empty() ? 0 : textNodeIndexStack.back();
       const size_t charOff = visibleChars - textNodeStartChars + delta;
-      xpath = buildParagraphXPath(spineIndex, path, texNode, charOff);
+      xpath = buildParagraphXPath(spineIndex, path, textNode, charOff);
       stopped = true;
       XML_StopParser(parser, XML_FALSE);
       return;
