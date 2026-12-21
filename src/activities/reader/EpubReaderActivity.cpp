@@ -1860,35 +1860,22 @@ void EpubReaderActivity::renderStatusBar() const {
     int orientedMarginTop, orientedMarginRight, orientedMarginBottom, orientedMarginLeft;
     renderer.getOrientedViewableTRBL(&orientedMarginTop, &orientedMarginRight, &orientedMarginBottom,
                                      &orientedMarginLeft);
-    const auto& autoTurnMetrics = UITheme::getInstance().getMetrics();
 
-    // Bottom of the status text line when the largest progress bar is selected,
-    // measured up from the very bottom of the screen.
-    const int largestBarPx = (CrossPointSettings::PROGRESS_BAR_THICK + 1) * 2;
-    const int largestStatusHeight =
-        autoTurnMetrics.statusBarVerticalMargin + largestBarPx + autoTurnMetrics.progressBarMarginTop;
-    const int statusTextTop = renderer.getScreenHeight() - (largestStatusHeight + orientedMarginBottom + 1 + 3) + 2;
-    const int statusTextBottom = statusTextTop + renderer.getLineHeight(SMALL_FONT_ID);
-
-    // Same thickness as the drawn medium status bar progress.
-    const int mediumBarPx = (CrossPointSettings::PROGRESS_BAR_NORMAL + 1) * 2 + 3 + (orientedMarginBottom - 1);
-    const int barHeight = std::max(mediumBarPx / 2, 4);  // half the medium progress bar
-    const int autoTurnInset = barHeight >= 8 ? 2 : 1;    // gap between outline and fill
-    // Top of the bar: as far below the top edge as the status text bottom is above the bottom edge.
-    const int barTop = renderer.getScreenHeight() - statusTextBottom + 12;
+    // Same height as the drawn medium reading progress bar.
+    const int barHeight = (CrossPointSettings::PROGRESS_BAR_NORMAL + 1) * 2 + 3 + (orientedMarginBottom - 1);
 
     // Parts filled so far: one per autoTurnPartMs, all of them once the time is up.
     const int partsFilled = std::min(static_cast<int>((millis() - lastPageTurnTime) / autoTurnPartMs), autoTurnParts);
     autoTurnDrawnParts = partsFilled;
 
-    // Drawn like the SD card update progress bar: outline plus inset fill.
-    const int barWidth = renderer.getScreenWidth() / 2;
-    const int barLeft = (renderer.getScreenWidth() - barWidth) / 2;
-    renderer.fillRect(barLeft, barTop, barWidth, barHeight, false);
-    renderer.drawRect(barLeft, barTop, barWidth, barHeight);
-    const int fillWidth = (barWidth - 2 * autoTurnInset) * partsFilled / autoTurnParts;
-    if (fillWidth > 0) {
-      renderer.fillRect(barLeft + autoTurnInset, barTop + autoTurnInset, fillWidth, barHeight - 2 * autoTurnInset);
+    // Drawn like the reading progress bar: a solid bar from the left edge, full width when done,
+    // at the very top of the screen.
+    const int barWidth = renderer.getScreenWidth() * partsFilled / autoTurnParts;
+    // Dithered grey: a checkerboard of black and white pixels.
+    for (int y = 0; y < barHeight; y++) {
+      for (int x = (y & 1); x < barWidth; x += 2) {
+        renderer.drawPixel(x, y, true);
+      }
     }
   }
 }
