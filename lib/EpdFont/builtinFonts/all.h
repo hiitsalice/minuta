@@ -25,27 +25,17 @@
 #include <builtinFonts/youngserif_20_italic.h>
 #include <builtinFonts/youngserif_20_regular.h>
 
-
-
-
-
-
-#include <builtinFonts/steinem_8_regular.h>
-#include <builtinFonts/steinem_8_italic.h>
 #include <builtinFonts/steinem_8_bold.h>
 #include <builtinFonts/steinem_8_bolditalic.h>
+#include <builtinFonts/steinem_8_italic.h>
+#include <builtinFonts/steinem_8_regular.h>
 
-#include <builtinFonts/steinem_10_regular.h>
-#include <builtinFonts/steinem_10_italic.h>
 #include <builtinFonts/steinem_10_bold.h>
 #include <builtinFonts/steinem_10_bolditalic.h>
+#include <builtinFonts/steinem_10_italic.h>
+#include <builtinFonts/steinem_10_regular.h>
 
-
-#include <builtinFonts/steinem_12_regular.h>
-#include <builtinFonts/steinem_12_italic.h>
 #include <builtinFonts/steinem_12_bold.h>
 #include <builtinFonts/steinem_12_bolditalic.h>
-
-
-
-
+#include <builtinFonts/steinem_12_italic.h>
+#include <builtinFonts/steinem_12_regular.h>
