@@ -1861,8 +1861,8 @@ void EpubReaderActivity::renderStatusBar() const {
     renderer.getOrientedViewableTRBL(&orientedMarginTop, &orientedMarginRight, &orientedMarginBottom,
                                      &orientedMarginLeft);
 
-    // Same height as the drawn medium reading progress bar.
-    const int barHeight = (CrossPointSettings::PROGRESS_BAR_NORMAL + 1) * 2 + 3 + (orientedMarginBottom - 1);
+    // Same height as the drawn largest reading progress bar.
+    const int barHeight = (CrossPointSettings::PROGRESS_BAR_THICK + 1) * 2 + 3 + (orientedMarginBottom - 1);
 
     // Parts filled so far: one per autoTurnPartMs, all of them once the time is up.
     const int partsFilled = std::min(static_cast<int>((millis() - lastPageTurnTime) / autoTurnPartMs), autoTurnParts);
