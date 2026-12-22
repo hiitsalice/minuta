@@ -255,7 +255,7 @@ void Pass::onTag(std::string& tag) {
       chapterWaiting = false;
       headingIndex = headingCount++;
       headingId = attributeValue(tag, "id");
-      if (headingId.empty() && out && injectIds) {
+      if (headingId.empty() && out) {
         size_t insertAt = tag.size() - 1;  // before the closing ">"
         if (insertAt > 0 && tag[insertAt - 1] == '/') insertAt--;
         tag.insert(insertAt, " id=\"" + generatedAnchor(headingIndex) + "\"");
@@ -273,7 +273,7 @@ void Pass::onTag(std::string& tag) {
     return;
   }
 
-  if (!info.close && info.name == "p" && (!out || injectIds)) {
+  if (!info.close && info.name == "p") {
     startHold(HoldKind::Paragraph, tag);
     return;
   }

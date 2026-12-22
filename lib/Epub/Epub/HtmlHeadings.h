@@ -59,13 +59,12 @@ class HeadCapture : public Print {
 
 // One pass over a spine file. It finds the chapters and front-matter sections (entries) and, when given an
 // output, copies the file with these changes:
-//   - headings without an id get the id generatedAnchor(position) (setInjectIds)
+//   - headings without an id get the id generatedAnchor(position)
 //   - a front-matter section name ("BIOGRAPHICAL NOTE") gets an id
 // Scanning (no output) and copying run the same code, so the anchors always match.
 class Pass : public TagStream {
  public:
   explicit Pass(Print* out = nullptr) : out(out) {}
-  void setInjectIds(bool value) { injectIds = value; }
   void finish() override;
 
   std::vector<Entry> entries;
@@ -85,7 +84,6 @@ class Pass : public TagStream {
 
   Print* out;
   std::string buffer;
-  bool injectIds = true;
 
   int headingCount = 0;
   int sectionCount = 0;
