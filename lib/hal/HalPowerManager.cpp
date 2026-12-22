@@ -110,9 +110,7 @@ void HalPowerManager::startDeepSleep(HalGPIO& gpio) const {
   freeink::PowerManager::deepSleepUntilPowerButton();
 }
 
-bool HalPowerManager::isBatteryPercentageKnown() const {
-  return _batteryReadingKnown;
-}
+bool HalPowerManager::isBatteryPercentageKnown() const { return _batteryReadingKnown; }
 
 bool HalPowerManager::isLowBatteryLockoutActive(bool usbConnected) const {
   const unsigned long now = millis();
@@ -135,8 +133,7 @@ bool HalPowerManager::isLowBatteryLockoutActive(bool usbConnected) const {
   // After USB is unplugged, require a new physical reading.
   if (_lowBatteryAwaitingFreshReading) {
     if (_batterySampleSequence == _lowBatteryLastProcessedSequence) {
-      if (!_batteryHasSample ||
-          now - _batteryLastPollMs >= BATTERY_POLL_MS) {
+      if (!_batteryHasSample || now - _batteryLastPollMs >= BATTERY_POLL_MS) {
         getBatteryPercentage();
       }
       return false;
@@ -151,9 +148,7 @@ bool HalPowerManager::isLowBatteryLockoutActive(bool usbConnected) const {
     _lowBatteryAwaitingFreshReading = false;
 
     const uint16_t percentage =
-        BoardConfig::ACTIVE.batteryGauge.gaugeAddr != 0
-            ? _batteryCachedPercent
-            : _batteryCachedPercent / 10;
+        BoardConfig::ACTIVE.batteryGauge.gaugeAddr != 0 ? _batteryCachedPercent : _batteryCachedPercent / 10;
 
     if (percentage == 0) {
       _lowBatteryZeroReadings = 1;
@@ -173,9 +168,7 @@ bool HalPowerManager::isLowBatteryLockoutActive(bool usbConnected) const {
     // Invalid readings neither count nor reset the sequence.
     if (_batteryLastReadingValid) {
       const uint16_t percentage =
-          BoardConfig::ACTIVE.batteryGauge.gaugeAddr != 0
-              ? _batteryCachedPercent
-              : _batteryCachedPercent / 10;
+          BoardConfig::ACTIVE.batteryGauge.gaugeAddr != 0 ? _batteryCachedPercent : _batteryCachedPercent / 10;
 
       if (percentage > 0) {
         _lowBatteryZeroReadings = 0;
@@ -190,8 +183,7 @@ bool HalPowerManager::isLowBatteryLockoutActive(bool usbConnected) const {
   }
 
   // Only request additional samples while confirming a zero-percent reading.
-  if (_lowBatteryZeroReadings > 0 &&
-      _lowBatteryZeroReadings < LOW_BATTERY_CONFIRM_READINGS &&
+  if (_lowBatteryZeroReadings > 0 && _lowBatteryZeroReadings < LOW_BATTERY_CONFIRM_READINGS &&
       now - _lowBatteryLastConfirmationMs >= BATTERY_POLL_MS) {
     getBatteryPercentage();
   }
@@ -207,11 +199,8 @@ uint16_t HalPowerManager::getBatteryPercentage() const {
   const unsigned long now = millis();
 
   // Reuse the latest sample during the polling interval.
-  if (_batteryHasSample &&
-      now - _batteryLastPollMs < BATTERY_POLL_MS) {
-    return BoardConfig::ACTIVE.batteryGauge.gaugeAddr != 0
-               ? _batteryCachedPercent
-               : _batteryCachedPercent / 10;
+  if (_batteryHasSample && now - _batteryLastPollMs < BATTERY_POLL_MS) {
+    return BoardConfig::ACTIVE.batteryGauge.gaugeAddr != 0 ? _batteryCachedPercent : _batteryCachedPercent / 10;
   }
 
   _batteryLastPollMs = now;
@@ -249,8 +238,7 @@ uint16_t HalPowerManager::getBatteryPercentage() const {
   if (_batteryCachedPercent == 0) {
     _batteryCachedPercent = 10 * status.percentage;
   } else {
-    _batteryCachedPercent =
-        (_batteryCachedPercent * 9 + status.percentage * 10) / 10;
+    _batteryCachedPercent = (_batteryCachedPercent * 9 + status.percentage * 10) / 10;
   }
 
   return _batteryCachedPercent / 10;
