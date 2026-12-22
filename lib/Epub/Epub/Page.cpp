@@ -24,8 +24,7 @@ void PageLine::render(GfxRenderer& renderer, const int fontId, const int xOffset
   block->render(renderer, fontId, xPos + xOffset, yPos + yOffset);
 }
 
-void PageLine::renderWithHighlights(GfxRenderer& renderer, const int fontId, const int xOffset,
-                                    const int yOffset,
+void PageLine::renderWithHighlights(GfxRenderer& renderer, const int fontId, const int xOffset, const int yOffset,
                                     const std::vector<HighlightEntry>& highlights) {
   block->render(renderer, fontId, xPos + xOffset, yPos + yOffset, &highlights);
 }
@@ -130,8 +129,7 @@ void Page::render(GfxRenderer& renderer, const int fontId, const int xOffset, co
   renderFilteredPageElements(elements, renderer, fontId, xOffset, yOffset, [](const PageElement&) { return true; });
 }
 
-void Page::renderWithHighlights(GfxRenderer& renderer, const int fontId, const int xOffset,
-                                const int yOffset,
+void Page::renderWithHighlights(GfxRenderer& renderer, const int fontId, const int xOffset, const int yOffset,
                                 const std::vector<HighlightEntry>& highlights) const {
   for (const auto& element : elements) {
     if (element->getTag() == TAG_PageLine) {

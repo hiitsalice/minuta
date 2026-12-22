@@ -6,8 +6,8 @@
 #include <utility>
 #include <vector>
 
-#include "FootnoteEntry.h"
 #include "../../src/HighlightEntry.h"
+#include "FootnoteEntry.h"
 #include "blocks/ImageBlock.h"
 #include "blocks/TextBlock.h"
 
@@ -26,7 +26,7 @@ class PageElement {
   virtual ~PageElement() = default;
   virtual void render(GfxRenderer& renderer, int fontId, int xOffset, int yOffset) = 0;
   virtual bool serialize(HalFile& file) = 0;
-  virtual PageElementTag getTag() const = 0;  // Add type identification
+  virtual PageElementTag getTag() const = 0;
 };
 
 // a line from a block element
@@ -45,7 +45,7 @@ class PageLine final : public PageElement {
   static std::unique_ptr<PageLine> deserialize(HalFile& file);
 };
 
-// New PageImage class
+// an image on a page
 class PageImage final : public PageElement {
   std::shared_ptr<ImageBlock> imageBlock;
 
