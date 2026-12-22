@@ -312,8 +312,8 @@ bool isWordCharacter(uint32_t cp) {
 
   // Rejects Modifier Minus (0x02D7), Small Hyphen (0xFE63), and Fullwidth Hyphen (0xFF0D)
   if (cp == 0x02D7 || cp == 0xFE63 || cp == 0xFF0D) return false;
-  // Assume all other Unicode ranges (accented letters, Cyrillic, Greek, etc.) are valid
 
+  // Assume all other Unicode ranges (accented letters, Cyrillic, Greek, etc.) are valid
   return true;
 }
 
@@ -657,6 +657,7 @@ int ParsedText::resolveFirstLineIndent(const bool isFirstLine, const GfxRenderer
   }
   return 0;
 }
+
 // Consumes data to minimize memory usage
 void ParsedText::layoutAndExtractLines(const GfxRenderer& renderer, const int fontId, const uint16_t viewportWidth,
                                        const std::function<void(std::shared_ptr<TextBlock>, uint32_t)>& processLine,
@@ -1594,8 +1595,7 @@ void ParsedText::extractLine(const size_t breakIndex, const int pageWidth, const
   }
 
   auto block = std::make_shared<TextBlock>(lineWords, lineXPos, lineWordStyles, outBoundaries, outSuffixX,
-                                           lineWordVisibleOffsets, blockStyle,
-                                           std::move(lineRubyTexts));
+                                           lineWordVisibleOffsets, blockStyle, std::move(lineRubyTexts));
   if (!block->valid()) {
     LOG_ERR("PTX", "Dropping line: TextBlock arena allocation failed");
     return;
