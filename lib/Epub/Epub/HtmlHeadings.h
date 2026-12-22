@@ -75,7 +75,7 @@ class Pass : public TagStream {
   void onTag(std::string& tag) override;
 
  private:
-  enum class HoldKind { None, Paragraph, Heading };
+  enum class HoldKind { None, Paragraph };
 
   void emit(const std::string& text);
   void flush();
@@ -95,7 +95,7 @@ class Pass : public TagStream {
   std::string headingId;
   bool chapterWaiting = false;  // the next paragraph may be the chapter's title line
 
-  // A paragraph or heading is held back until it is complete, to decide what to do with it.
+  // A paragraph is held back until it is complete, to decide what to do with it.
   HoldKind holdKind = HoldKind::None;
   bool holdBold = false;
   std::string hold;

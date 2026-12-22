@@ -240,8 +240,7 @@ void Pass::onTag(std::string& tag) {
     } else {
       hold += tag;
       if (!info.close && (info.name == "strong" || info.name == "b") && holdText.empty()) holdBold = true;
-      const bool closes = info.close && ((holdKind == HoldKind::Paragraph && info.name == "p") ||
-                                         (holdKind == HoldKind::Heading && info.heading));
+      const bool closes = info.close && holdKind == HoldKind::Paragraph && info.name == "p";
       if (closes) {
         resolveHold(true);
       } else if (hold.size() > MAX_HOLD_CHARS) {
@@ -292,19 +291,12 @@ void Pass::finishHeading() {
 }
 
 void Pass::resolveHold(const bool complete) {
-  const HoldKind kind = holdKind;
   holdKind = HoldKind::None;
   const std::string raw = hold;
   hold.clear();
   const std::string text = cleanText(holdText);
 
   if (!complete) {
-    chapterWaiting = false;
-    emit(raw);
-    return;
-  }
-
-  if (kind == HoldKind::Heading) {
     chapterWaiting = false;
     emit(raw);
     return;
