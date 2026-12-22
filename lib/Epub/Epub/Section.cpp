@@ -26,7 +26,6 @@ namespace {
 // v34: Word gaps are only suppressed for tokens glued in the source, so spaces between
 //      Hangul words survive again; ruby element boundaries carry the continuation flag
 //      instead. Invalidates v33 caches, whose word positions have the spaces collapsed.
-
 // v34: <br> handling changed layout — a <br> after text is now a margin-stripped
 //      line break (browser-like) and only a <br> whose block stays empty injects
 //      the scene-break gap, so cached pages laid out by older versions no longer
@@ -235,7 +234,6 @@ bool Section::loadSectionFile(const ReaderRenderSpec& spec) {
   return true;
 }
 
-// Your updated class method (assuming you are using the 'SD' object, which is a wrapper for a specific filesystem)
 bool Section::clearCache() const {
   const std::string tmpBin = binTmpPath();
   if (Storage.exists(tmpBin.c_str())) {
