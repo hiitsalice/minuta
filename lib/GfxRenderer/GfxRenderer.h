@@ -203,9 +203,9 @@ class GfxRenderer {
   // support. See HalDisplay::displayBufferAsync for the baseline contract.
   void displayBufferAsync(HalDisplay::RefreshMode refreshMode = HalDisplay::FAST_REFRESH) const;
   void waitRefreshComplete() const;
-  // True when displayBufferAsync() genuinely overlaps: panel defers and
-  //. Callers can skip overlap
-  // scaffolding (e.g. whole-plane grayscale buffers) when false.
+  // True when displayBufferAsync() genuinely overlaps (the panel driver defers
+  // the refresh); false where it falls back to a blocking refresh. Callers can
+  // skip overlap scaffolding (e.g. whole-plane grayscale buffers) when false.
   bool supportsAsyncRefresh() const;
   void invertScreen() const;
   void clearScreen(uint8_t color = 0xFF) const;
