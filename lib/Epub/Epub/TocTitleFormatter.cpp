@@ -157,7 +157,6 @@ bool isNumberWordCompound(const std::string& word) {
 // The leading "Chapter 3:" / "One:" / "1." / "First Act:" / "Part Two -" part of a title.
 struct Label {
   bool matched = false;
-
   size_t end = 0;  // where the real title starts
 };
 
