@@ -26,7 +26,6 @@ struct GifContext {
   int destHeight{0};
   uint32_t lastYieldMs{0};
   bool drewPixels{false};
-  bool invalidPalette{false};
 };
 
 void* gifOpen(const char* filename, int32_t* fileSize) {
@@ -83,12 +82,10 @@ void gifDrawCallback(GIFDRAW* draw) {
   if (sourceY < 0 || sourceY >= ctx->sourceHeight) return;
 
   // Map this source scanline to the destination rows that sample it.
-  const int firstDestY = static_cast<int>(
-      (static_cast<int64_t>(sourceY) * ctx->destHeight + ctx->sourceHeight - 1) /
-      ctx->sourceHeight);
+  const int firstDestY =
+      static_cast<int>((static_cast<int64_t>(sourceY) * ctx->destHeight + ctx->sourceHeight - 1) / ctx->sourceHeight);
   const int afterDestY = static_cast<int>(
-      (static_cast<int64_t>(sourceY + 1) * ctx->destHeight + ctx->sourceHeight - 1) /
-      ctx->sourceHeight);
+      (static_cast<int64_t>(sourceY + 1) * ctx->destHeight + ctx->sourceHeight - 1) / ctx->sourceHeight);
 
   const int frameLeft = draw->iX;
   const int frameRight = draw->iX + draw->iWidth;
@@ -102,8 +99,7 @@ void gifDrawCallback(GIFDRAW* draw) {
     ctx->writer.beginRow(outY);
 
     for (int destX = 0; destX < ctx->destWidth; ++destX) {
-      const int sourceX = static_cast<int>(
-          static_cast<int64_t>(destX) * ctx->sourceWidth / ctx->destWidth);
+      const int sourceX = static_cast<int>(static_cast<int64_t>(destX) * ctx->sourceWidth / ctx->destWidth);
 
       // The first GIF frame may occupy only part of the logical canvas.
       if (sourceX < frameLeft || sourceX >= frameRight) continue;
@@ -117,9 +113,8 @@ void gifDrawCallback(GIFDRAW* draw) {
       if (draw->ucHasTransparency && paletteIndex == draw->ucTransparent) continue;
 
       const uint8_t gray = rgb565ToGray(draw->pPalette[paletteIndex]);
-      const uint8_t pixel = ctx->config->useDithering
-                                ? applyBayerDither4Level(gray, outX, outY)
-                                : std::min<uint8_t>(3, gray / 85);
+      const uint8_t pixel =
+          ctx->config->useDithering ? applyBayerDither4Level(gray, outX, outY) : std::min<uint8_t>(3, gray / 85);
 
       ctx->writer.writePixel(outX, pixel);
       ctx->drewPixels = true;
@@ -136,12 +131,9 @@ struct GifCloseGuard {
 
 }  // namespace
 
-bool GifToFramebufferConverter::supportsFormat(const std::string& extension) {
-  return extension == ".gif";
-}
+bool GifToFramebufferConverter::supportsFormat(const std::string& extension) { return extension == ".gif"; }
 
-bool GifToFramebufferConverter::getDimensionsStatic(const std::string& imagePath,
-                                                     ImageDimensions& out) {
+bool GifToFramebufferConverter::getDimensionsStatic(const std::string& imagePath, ImageDimensions& out) {
   HalFile file;
   if (!Storage.openFileForRead("GIF", imagePath, file)) return false;
 
@@ -156,17 +148,14 @@ bool GifToFramebufferConverter::getDimensionsStatic(const std::string& imagePath
     return false;
   }
 
-  const uint32_t width = static_cast<uint32_t>(header[6]) |
-                         (static_cast<uint32_t>(header[7]) << 8);
-  const uint32_t height = static_cast<uint32_t>(header[8]) |
-                          (static_cast<uint32_t>(header[9]) << 8);
+  const uint32_t width = static_cast<uint32_t>(header[6]) | (static_cast<uint32_t>(header[7]) << 8);
+  const uint32_t height = static_cast<uint32_t>(header[8]) | (static_cast<uint32_t>(header[9]) << 8);
 
   return validateAndStoreDimensions(width, height, out, "GIF");
 }
 
-bool GifToFramebufferConverter::decodeToFramebuffer(const std::string& imagePath,
-                                                     GfxRenderer& renderer,
-                                                     const RenderConfig& config) {
+bool GifToFramebufferConverter::decodeToFramebuffer(const std::string& imagePath, GfxRenderer& renderer,
+                                                    const RenderConfig& config) {
   LOG_DBG("GIF", "Decoding first GIF frame: %s", imagePath.c_str());
 
   const size_t decoderSize = sizeof(AnimatedGIF);
@@ -175,10 +164,8 @@ bool GifToFramebufferConverter::decodeToFramebuffer(const std::string& imagePath
   const size_t freeHeap = ESP.getFreeHeap();
 
   if (freeHeap < minFreeHeap) {
-    LOG_ERR("GIF", "Not enough heap for GIF decoder (%u free, need %u; decoder %u)",
-            static_cast<unsigned>(freeHeap),
-            static_cast<unsigned>(minFreeHeap),
-            static_cast<unsigned>(decoderSize));
+    LOG_ERR("GIF", "Not enough heap for GIF decoder (%u free, need %u; decoder %u)", static_cast<unsigned>(freeHeap),
+            static_cast<unsigned>(minFreeHeap), static_cast<unsigned>(decoderSize));
     return false;
   }
 
@@ -199,16 +186,13 @@ bool GifToFramebufferConverter::decodeToFramebuffer(const std::string& imagePath
   gif->begin(GIF_PALETTE_RGB565_LE);
   gif->setDrawType(GIF_DRAW_RAW);
 
-  if (!gif->open(imagePath.c_str(), gifOpen, gifClose, gifRead, gifSeek,
-                  gifDrawCallback)) {
-    LOG_ERR("GIF", "Failed to open GIF (err=%d): %s",
-            gif->getLastError(), imagePath.c_str());
+  if (!gif->open(imagePath.c_str(), gifOpen, gifClose, gifRead, gifSeek, gifDrawCallback)) {
+    LOG_ERR("GIF", "Failed to open GIF (err=%d): %s", gif->getLastError(), imagePath.c_str());
     return false;
   }
 
   ImageDimensions dimensions;
-  if (!validateAndStoreDimensions(gif->getCanvasWidth(), gif->getCanvasHeight(),
-                                 dimensions, "GIF")) {
+  if (!validateAndStoreDimensions(gif->getCanvasWidth(), gif->getCanvasHeight(), dimensions, "GIF")) {
     return false;
   }
 
@@ -232,8 +216,8 @@ bool GifToFramebufferConverter::decodeToFramebuffer(const std::string& imagePath
 
   if (ctx.destWidth <= 0 || ctx.destHeight <= 0) return false;
 
-  LOG_DBG("GIF", "GIF %dx%d -> %dx%d; rendering first frame only",
-          ctx.sourceWidth, ctx.sourceHeight, ctx.destWidth, ctx.destHeight);
+  LOG_DBG("GIF", "GIF %dx%d -> %dx%d; rendering first frame only", ctx.sourceWidth, ctx.sourceHeight, ctx.destWidth,
+          ctx.destHeight);
 
   ctx.lastYieldMs = millis();
 

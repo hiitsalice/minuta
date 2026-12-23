@@ -93,7 +93,6 @@ class TextBlock final : public Block {
   uint32_t wordVisibleEndOffset(const uint16_t i) const;
   bool hasRuby() const;
   int getRubyShift(int ascender) const { return hasRuby() ? (ascender / 2) : 0; }
-  const std::vector<std::string>& getRubyTexts() const { return rubyTexts; }
 
   void render(const GfxRenderer& renderer, int fontId, int x, int y,
               const std::vector<HighlightEntry>* highlights = nullptr) const;
