@@ -15,7 +15,7 @@ using EntryArray = std::array<LanguageEntry, 1>;
 
 const EntryArray& entries() {
   static const EntryArray kEntries = {
-      LanguageEntry{"english", "en", &englishHyphenator},
+      LanguageEntry{"en", &englishHyphenator},
   };
   return kEntries;
 }
@@ -27,9 +27,4 @@ const LanguageHyphenator* getLanguageHyphenatorForPrimaryTag(const std::string& 
   const auto it = std::find_if(allEntries.begin(), allEntries.end(),
                                [&primaryTag](const LanguageEntry& entry) { return primaryTag == entry.primaryTag; });
   return (it != allEntries.end()) ? it->hyphenator : nullptr;
-}
-
-LanguageEntryView getLanguageEntries() {
-  const auto& allEntries = entries();
-  return LanguageEntryView{allEntries.data(), allEntries.size()};
 }
