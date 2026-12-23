@@ -16,8 +16,7 @@ namespace {
 
 // Normalize ISO 639-2 (three-letter) codes to ISO 639-1 (two-letter) codes used by the
 // hyphenation registry.  EPUBs may use either form in their dc:language metadata (e.g.
-// "eng" instead of "en").  Both the bibliographic ("fre"/"ger") and terminological
-// ("fra"/"deu") ISO 639-2 variants are mapped.
+// "eng" instead of "en").  Only English is supported, so only "eng" is mapped.
 struct Iso639Mapping {
   const char* iso639_2;
   const char* iso639_1;
