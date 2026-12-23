@@ -7,7 +7,6 @@
 #include <vector>
 
 #include "../../../../../src/HighlightEntry.h"
-
 #include "Block.h"
 #include "BlockStyle.h"
 
@@ -69,8 +68,7 @@ class TextBlock final : public Block {
   // is false -- callers must check and fail the line instead of using it.
   explicit TextBlock(const std::vector<std::string>& words, const std::vector<int16_t>& wordXpos,
                      const std::vector<EpdFontFamily::Style>& wordStyles, const std::vector<uint8_t>& focusBoundary,
-                     const std::vector<uint16_t>& focusSuffixX,
-                   const std::vector<uint32_t>& wordVisibleOffsets,
+                     const std::vector<uint16_t>& focusSuffixX, const std::vector<uint32_t>& wordVisibleOffsets,
                      const BlockStyle& blockStyle = BlockStyle(), std::vector<std::string> rubyTexts = {});
   ~TextBlock() override = default;
   TextBlock(const TextBlock&) = delete;
