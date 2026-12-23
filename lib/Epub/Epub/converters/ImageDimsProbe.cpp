@@ -57,11 +57,9 @@ bool ImageDimsProbe::feed(const uint8_t b) {
     case State::GifHeader:
       gifHeader[gifFill++] = b;
       if (gifFill == 6) {
-        const bool gif87a = gifHeader[1] == 'I' && gifHeader[2] == 'F' &&
-                            gifHeader[3] == '8' && gifHeader[4] == '7' &&
+        const bool gif87a = gifHeader[1] == 'I' && gifHeader[2] == 'F' && gifHeader[3] == '8' && gifHeader[4] == '7' &&
                             gifHeader[5] == 'a';
-        const bool gif89a = gifHeader[1] == 'I' && gifHeader[2] == 'F' &&
-                            gifHeader[3] == '8' && gifHeader[4] == '9' &&
+        const bool gif89a = gifHeader[1] == 'I' && gifHeader[2] == 'F' && gifHeader[3] == '8' && gifHeader[4] == '9' &&
                             gifHeader[5] == 'a';
         if (!gif87a && !gif89a) {
           state = State::Failed;
@@ -69,10 +67,8 @@ bool ImageDimsProbe::feed(const uint8_t b) {
         }
       }
       if (gifFill == 10) {
-        width = static_cast<uint32_t>(gifHeader[6]) |
-                (static_cast<uint32_t>(gifHeader[7]) << 8);
-        height = static_cast<uint32_t>(gifHeader[8]) |
-                 (static_cast<uint32_t>(gifHeader[9]) << 8);
+        width = static_cast<uint32_t>(gifHeader[6]) | (static_cast<uint32_t>(gifHeader[7]) << 8);
+        height = static_cast<uint32_t>(gifHeader[8]) | (static_cast<uint32_t>(gifHeader[9]) << 8);
         state = State::Done;
         return false;
       }

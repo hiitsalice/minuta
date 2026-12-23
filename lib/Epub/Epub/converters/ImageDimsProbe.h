@@ -3,7 +3,7 @@
 
 #include "ImageToFramebufferDecoder.h"
 
-// Streaming JPEG/PNG header parser: finds image dimensions from the first few
+// Streaming JPEG/PNG/GIF header parser: finds image dimensions from the first few
 // KB of a compressed stream without inflating the whole image. Feed bytes via
 // the Print interface (e.g. Epub::readItemContentsToStream with
 // allowEarlyStop=true); write() returns short once the dimensions are known or
@@ -13,6 +13,7 @@
 // JPEG: walks marker segments (skipping EXIF/APPn of any size statefully, so
 // nothing is buffered) until a SOFn frame header yields the dimensions.
 // PNG: reads the IHDR fields at their fixed offsets (bytes 16..23).
+// GIF: reads the logical screen descriptor (little-endian width and height at bytes 6..9).
 class ImageDimsProbe : public Print {
  public:
   size_t write(uint8_t b) override;
