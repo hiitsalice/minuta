@@ -215,7 +215,6 @@ class ChapterHtmlSlimParser {
       const uint8_t imageRendering = 0, std::vector<std::string> tocAnchors = {},
       const std::function<void()>& popupFn = nullptr, const CssParser* cssParser = nullptr, const int16_t blockGap = 0,
       const bool suppressListMarkers = false)
-
       : epub(epub),
         filepath(filepath),
         renderer(renderer),
