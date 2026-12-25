@@ -320,7 +320,6 @@ void CalibreConnectActivity::render(RenderLock&&) {
           displayReceived, displayTotal, UI_10_FONT_ID, percentageY);
     }
 
-
     if (receiving) {
       firstButtonHint.clear();
       showEmptyHintStrip = true;

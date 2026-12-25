@@ -800,8 +800,6 @@ void WifiSelectionActivity::buildListScreen(UiScreen& screen) {
   props.labelText.maxLines = 1;
   props.balanceWrappedLabelWithValue = false;
   listNav.selected = static_cast<int>(selectedNetworkIndex);
-  const int16_t lineHeight = screen.target().lineHeight(fui::GfxRendererTarget::FONT_BODY);
-  (void)lineHeight;
   const int16_t rowHeight = static_cast<int16_t>(metrics.listRowHeight);
   props.rowHeight = rowHeight;
   props.rowGap = 0;
@@ -864,10 +862,6 @@ void WifiSelectionActivity::renderConnecting(const Rect* screen, const ThemeMetr
 }
 
 void WifiSelectionActivity::renderConnected(const Rect* screen, const ThemeMetrics* metrics) const {
-  const auto height = renderer.getLineHeight(UI_10_FONT_ID);
-  const int lineGap = metrics->verticalSpacing;
-
-  const int groupHeight = height * 3 + lineGap * 2;
   // Fixed layout per audit: Connected! at Y=372, network name at Y=400, IP at Y=428.
   UITheme::drawCenteredText(renderer, *screen, UI_10_FONT_ID, 372, tr(STR_CONNECTED), true, EpdFontFamily::BOLD);
 
