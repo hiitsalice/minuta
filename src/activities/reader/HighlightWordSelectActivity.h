@@ -1,20 +1,19 @@
 #pragma once
 
-#include <string>
 #include <Epub/Page.h>
 
 #include <memory>
+#include <string>
 #include <vector>
 
-#include "activities/Activity.h"
 #include "HighlightEntry.h"
+#include "activities/Activity.h"
 #include "util/ButtonNavigator.h"
 
 class HighlightWordSelectActivity final : public Activity {
  public:
   explicit HighlightWordSelectActivity(GfxRenderer& renderer, MappedInputManager& mappedInput,
-                                       std::unique_ptr<Page> page, int marginLeft, int marginTop,
-                                       uint16_t spineIndex)
+                                       std::unique_ptr<Page> page, int marginLeft, int marginTop, uint16_t spineIndex)
       : Activity("HighlightWordSelect", renderer, mappedInput),
         page(std::move(page)),
         marginLeft(marginLeft),

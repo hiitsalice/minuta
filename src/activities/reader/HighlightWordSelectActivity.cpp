@@ -104,9 +104,7 @@ void HighlightWordSelectActivity::extractWords() {
   // Merge a word split across a line by a hyphen, exactly as Dictionary does.
   // A normal in-word hyphen remains part of the same token and is untouched.
   for (size_t i = 0; i + 1 < words.size();) {
-    if (words[i].row == words[i + 1].row &&
-        !words[i].text.empty() &&
-        words[i].text.back() == '-') {
+    if (words[i].row == words[i + 1].row && !words[i].text.empty() && words[i].text.back() == '-') {
       words[i].text += words[i + 1].text;
       words[i].endVisibleTextOffset = words[i + 1].endVisibleTextOffset;
       words.erase(words.begin() + i + 1);
@@ -149,8 +147,7 @@ void HighlightWordSelectActivity::extractWords() {
 
       if (c == '-') {
         dashLength = 1;
-      } else if (pos + 2 < text.size() && c == 0xE2 &&
-                 static_cast<unsigned char>(text[pos + 1]) == 0x80 &&
+      } else if (pos + 2 < text.size() && c == 0xE2 && static_cast<unsigned char>(text[pos + 1]) == 0x80 &&
                  (static_cast<unsigned char>(text[pos + 2]) == 0x93 ||
                   static_cast<unsigned char>(text[pos + 2]) == 0x94)) {
         dashLength = 3;
@@ -174,10 +171,8 @@ void HighlightWordSelectActivity::extractWords() {
       item.text = text.substr(part.start, part.end - part.start);
 
       const std::string prefix = text.substr(0, part.start);
-      item.x = static_cast<int16_t>(
-          original.x + renderer.getTextAdvanceX(fontId, prefix.c_str(), original.style));
-      item.width = static_cast<int16_t>(
-          renderer.getTextAdvanceX(fontId, item.text.c_str(), item.style));
+      item.x = static_cast<int16_t>(original.x + renderer.getTextAdvanceX(fontId, prefix.c_str(), original.style));
+      item.width = static_cast<int16_t>(renderer.getTextAdvanceX(fontId, item.text.c_str(), item.style));
       item.connectsToPrevious = p > 0 || original.connectsToPrevious;
       item.visibleTextOffset = original.visibleTextOffset + utf8Length(prefix);
       item.endVisibleTextOffset = item.visibleTextOffset + utf8Length(item.text);
@@ -191,11 +186,10 @@ void HighlightWordSelectActivity::extractWords() {
         item.separatorAfter = text.substr(separatorStart, separatorEnd - separatorStart);
 
         const std::string throughPart = text.substr(0, part.end);
-        item.separatorX = static_cast<int16_t>(
-            original.x + renderer.getTextAdvanceX(
-                             fontId, throughPart.c_str(), original.style));
-        item.separatorWidth = static_cast<int16_t>(
-            renderer.getTextAdvanceX(fontId, item.separatorAfter.c_str(), original.style));
+        item.separatorX =
+            static_cast<int16_t>(original.x + renderer.getTextAdvanceX(fontId, throughPart.c_str(), original.style));
+        item.separatorWidth =
+            static_cast<int16_t>(renderer.getTextAdvanceX(fontId, item.separatorAfter.c_str(), original.style));
       }
 
       splitWords.push_back(std::move(item));
@@ -212,8 +206,7 @@ int HighlightWordSelectActivity::closestInRow(const uint16_t row, const int cent
   for (int i = 0; i < static_cast<int>(words.size()); i++) {
     if (words[i].row != row) continue;
 
-    const int distance =
-        std::abs(words[i].x + words[i].width / 2 - centerX);
+    const int distance = std::abs(words[i].x + words[i].width / 2 - centerX);
 
     if (distance < bestDistance) {
       bestDistance = distance;
@@ -228,9 +221,8 @@ void HighlightWordSelectActivity::moveHorizontal(const int direction) {
   if (words.empty()) return;
 
   const int total = static_cast<int>(words.size());
-  const int next = direction < 0
-                       ? ButtonNavigator::previousIndex(selected, total)
-                       : ButtonNavigator::nextIndex(selected, total);
+  const int next =
+      direction < 0 ? ButtonNavigator::previousIndex(selected, total) : ButtonNavigator::nextIndex(selected, total);
 
   if (next != selected) {
     selected = next;
@@ -251,15 +243,11 @@ void HighlightWordSelectActivity::moveVertical(const int direction) {
   if (targetRow < 0) {
     // Moving above the first row wraps to the bottom.
     // The very first word wraps directly to the very last word.
-    best = (selected == 0)
-               ? lastWord
-               : closestInRow(static_cast<uint16_t>(rowCount - 1), centerX);
+    best = (selected == 0) ? lastWord : closestInRow(static_cast<uint16_t>(rowCount - 1), centerX);
   } else if (targetRow >= static_cast<int>(rowCount)) {
     // Moving below the last row wraps to the top.
     // The very last word wraps directly to the very first word.
-    best = (selected == lastWord)
-               ? 0
-               : closestInRow(0, centerX);
+    best = (selected == lastWord) ? 0 : closestInRow(0, centerX);
   } else {
     best = closestInRow(static_cast<uint16_t>(targetRow), centerX);
   }
@@ -297,23 +285,14 @@ void HighlightWordSelectActivity::loop() {
 
   if (words.empty()) return;
 
-  buttonNavigator.onPressAndContinuous(
-      {MappedInputManager::Button::ScreenLeft},
-      [this] { moveHorizontal(-1); });
+  buttonNavigator.onPressAndContinuous({MappedInputManager::Button::ScreenLeft}, [this] { moveHorizontal(-1); });
 
-  buttonNavigator.onPressAndContinuous(
-      {MappedInputManager::Button::ScreenRight},
-      [this] { moveHorizontal(1); });
+  buttonNavigator.onPressAndContinuous({MappedInputManager::Button::ScreenRight}, [this] { moveHorizontal(1); });
 
-  buttonNavigator.onPressAndContinuous(
-      {MappedInputManager::Button::ScreenUp},
-      [this] { moveVertical(-1); });
+  buttonNavigator.onPressAndContinuous({MappedInputManager::Button::ScreenUp}, [this] { moveVertical(-1); });
 
-  buttonNavigator.onPressAndContinuous(
-      {MappedInputManager::Button::ScreenDown},
-      [this] { moveVertical(1); });
+  buttonNavigator.onPressAndContinuous({MappedInputManager::Button::ScreenDown}, [this] { moveVertical(1); });
 }
-
 
 bool HighlightWordSelectActivity::drawSelection() {
   if (words.empty()) {
@@ -348,8 +327,7 @@ bool HighlightWordSelectActivity::drawSelection() {
 
   bool saved = false;
   if (snapshot && hw > 0 && hh > 0) {
-    saved = renderer.readFramebufferRegion(
-                hx, hy, hw, hh, snapshot.get(), SNAPSHOT_CAPACITY) > 0;
+    saved = renderer.readFramebufferRegion(hx, hy, hw, hh, snapshot.get(), SNAPSHOT_CAPACITY) > 0;
   }
 
   snapshotX = static_cast<int16_t>(hx);
@@ -389,10 +367,8 @@ bool HighlightWordSelectActivity::drawSelection() {
     const auto& word = words[i];
     renderer.drawText(fontId, word.x, word.y, word.text.c_str(), false, word.style);
 
-    if (i < last && words[i + 1].row == word.row && !word.separatorAfter.empty() &&
-        word.separatorWidth > 0) {
-      renderer.drawText(fontId, word.separatorX, word.y,
-                        word.separatorAfter.c_str(), false, word.style);
+    if (i < last && words[i + 1].row == word.row && !word.separatorAfter.empty() && word.separatorWidth > 0) {
+      renderer.drawText(fontId, word.separatorX, word.y, word.separatorAfter.c_str(), false, word.style);
     }
   }
 
@@ -406,9 +382,8 @@ void HighlightWordSelectActivity::drawHints() const {
     return;
   }
 
-  const auto labels = mappedInput.mapDirectionalLabels(
-      tr(STR_BACK), tr(STR_SELECT), tr(STR_DIR_LEFT),
-      tr(STR_DIR_RIGHT), tr(STR_DIR_UP), tr(STR_DIR_DOWN));
+  const auto labels = mappedInput.mapDirectionalLabels(tr(STR_BACK), tr(STR_SELECT), tr(STR_DIR_LEFT),
+                                                       tr(STR_DIR_RIGHT), tr(STR_DIR_UP), tr(STR_DIR_DOWN));
   GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
 }
 
@@ -438,13 +413,7 @@ HighlightEntry HighlightWordSelectActivity::saveHighlight() const {
 
 void HighlightWordSelectActivity::render(RenderLock&&) {
   if (snapshotIdx >= 0 && !words.empty()) {
-    const int oldFirst = selectingRange ? std::min(rangeStart, snapshotIdx) : snapshotIdx;
-    const int oldLast = selectingRange ? std::max(rangeStart, snapshotIdx) : snapshotIdx;
-    (void)oldFirst;
-    (void)oldLast;
-
-    renderer.writeFramebufferRegion(
-        snapshotX, snapshotY, snapshotW, snapshotH, snapshot.get());
+    renderer.writeFramebufferRegion(snapshotX, snapshotY, snapshotW, snapshotH, snapshot.get());
   }
 
   renderer.clearScreen();
