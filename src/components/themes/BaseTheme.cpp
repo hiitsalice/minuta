@@ -810,9 +810,7 @@ void BaseTheme::drawStatusBar(GfxRenderer& renderer, const float bookProgress, c
                   (renderer.getScreenWidth() - orientedMarginLeft - orientedMarginRight - progressClusterWidth) / 2
             : rightClusterX - progressClusterWidth;
     if (showEstimate) {
-      const int estimateY =
-          statusTextY + (renderer.getLineHeight(SMALL_FONT_ID) - renderer.getLineHeight(SMALL_FONT_ID)) / 2;
-      renderer.drawText(SMALL_FONT_ID, progressX, estimateY, "~");
+      renderer.drawText(SMALL_FONT_ID, progressX, statusTextY, "~");
     }
     renderer.drawText(SMALL_FONT_ID, progressX + estimateWidth + estimateSpacing, statusTextY, progressStr);
 

@@ -81,8 +81,8 @@ void SolumTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect, const std
   const int textAreaX = rect.x + (rect.width - textAreaWidth) / 2;
 
   const std::string titleText = singleLineText(book.title);
-  const std::string title = renderer.truncatedText(
-      UI_12_FONT_ID, titleText.c_str(), textAreaWidth, EpdFontFamily::BOLD);
+  const std::string title =
+      renderer.truncatedText(UI_12_FONT_ID, titleText.c_str(), textAreaWidth, EpdFontFamily::BOLD);
 
   const int titleLineHeight = renderer.getLineHeight(UI_12_FONT_ID);
   const std::string authorText = singleLineText(book.author);
@@ -94,21 +94,16 @@ void SolumTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect, const std
   const int authorY = titleTop + titleLineHeight + authorTitleGap;
 
   if (hasAuthor) {
-    const std::string truncatedAuthor = renderer.truncatedText(
-        UI_12_FONT_ID, authorText.c_str(), textAreaWidth, EpdFontFamily::ITALIC);
-    const int authorWidth =
-        renderer.getTextWidth(UI_12_FONT_ID, truncatedAuthor.c_str(),
-                              EpdFontFamily::ITALIC);
+    const std::string truncatedAuthor =
+        renderer.truncatedText(UI_12_FONT_ID, authorText.c_str(), textAreaWidth, EpdFontFamily::ITALIC);
+    const int authorWidth = renderer.getTextWidth(UI_12_FONT_ID, truncatedAuthor.c_str(), EpdFontFamily::ITALIC);
     const int authorX = textAreaX + (textAreaWidth - authorWidth) / 2;
 
-    renderer.drawText(UI_12_FONT_ID, authorX, authorY,
-                      truncatedAuthor.c_str(), true, EpdFontFamily::ITALIC);
+    renderer.drawText(UI_12_FONT_ID, authorX, authorY, truncatedAuthor.c_str(), true, EpdFontFamily::ITALIC);
   }
 
-  const int titleWidth =
-      renderer.getTextWidth(UI_12_FONT_ID, title.c_str(), EpdFontFamily::BOLD);
+  const int titleWidth = renderer.getTextWidth(UI_12_FONT_ID, title.c_str(), EpdFontFamily::BOLD);
   const int titleX = textAreaX + (textAreaWidth - titleWidth) / 2;
 
-  renderer.drawText(UI_12_FONT_ID, titleX, titleTop,
-                    title.c_str(), true, EpdFontFamily::BOLD);
+  renderer.drawText(UI_12_FONT_ID, titleX, titleTop, title.c_str(), true, EpdFontFamily::BOLD);
 }

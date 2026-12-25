@@ -19,10 +19,9 @@ constexpr int rowGap = 18;
 constexpr int titleAreaHeight = 35;
 constexpr int coverWidthPx = 171;
 constexpr int coverHeightPx = 285;
-constexpr int vGap = 0;
 
-std::vector<std::string> wrapTitleAtWords(const GfxRenderer& renderer, const int fontId,
-                                          const std::string& title, const int maxWidth) {
+std::vector<std::string> wrapTitleAtWords(const GfxRenderer& renderer, const int fontId, const std::string& title,
+                                          const int maxWidth) {
   constexpr auto style = EpdFontFamily::REGULAR;
   constexpr const char* ellipsis = "...";
 
@@ -173,17 +172,17 @@ void QuartumTheme::drawRecentBookCover(GfxRenderer& renderer, Rect rect, const s
   }
 
   // Draw an outline only around the currently selected book.
-if (bookCount > 0 && selectorIndex >= 0 && selectorIndex < bookCount) {
-  const bool isTopRow = (selectorIndex < 2);
-  const int col = selectorIndex % 2;
+  if (bookCount > 0 && selectorIndex >= 0 && selectorIndex < bookCount) {
+    const bool isTopRow = (selectorIndex < 2);
+    const int col = selectorIndex % 2;
 
-  const int tileX = rect.x + hPadding + col * colWidth;
-  const int coverY = isTopRow ? topCoverY : bottomCoverY;
+    const int tileX = rect.x + hPadding + col * colWidth;
+    const int coverY = isTopRow ? topCoverY : bottomCoverY;
 
-  // Double inset outline so selection remains visible over the cover itself.
-  renderer.drawRect(tileX + 1, coverY + 1, coverWidth - 2, coverHeightPx - 2, true);
-  renderer.drawRect(tileX + 2, coverY + 2, coverWidth - 4, coverHeightPx - 4, true);
-}
+    // Double inset outline so selection remains visible over the cover itself.
+    renderer.drawRect(tileX + 1, coverY + 1, coverWidth - 2, coverHeightPx - 2, true);
+    renderer.drawRect(tileX + 2, coverY + 2, coverWidth - 4, coverHeightPx - 4, true);
+  }
 
   // Draw up to two centred title lines for each occupied slot.
   // One-line titles stay close to the cover; two-line titles expand away from it.
@@ -204,16 +203,14 @@ if (bookCount > 0 && selectorIndex >= 0 && selectorIndex < bookCount) {
       continue;
     }
 
-    const auto lines =
-        wrapTitleAtWords(renderer, UI_10_FONT_ID, recentBooks[i].title, titleMaxWidth);
+    const auto lines = wrapTitleAtWords(renderer, UI_10_FONT_ID, recentBooks[i].title, titleMaxWidth);
 
     if (lines.empty()) {
       continue;
     }
 
     const int blockHeight =
-        static_cast<int>(lines.size()) * titleLineHeight +
-        (static_cast<int>(lines.size()) - 1) * titleLineGap;
+        static_cast<int>(lines.size()) * titleLineHeight + (static_cast<int>(lines.size()) - 1) * titleLineGap;
 
     int titleY;
 
@@ -224,18 +221,10 @@ if (bookCount > 0 && selectorIndex >= 0 && selectorIndex < bookCount) {
     }
 
     for (const auto& line : lines) {
-      const int titleWidth =
-          renderer.getTextWidth(UI_10_FONT_ID, line.c_str(), EpdFontFamily::REGULAR);
+      const int titleWidth = renderer.getTextWidth(UI_10_FONT_ID, line.c_str(), EpdFontFamily::REGULAR);
       const int titleX = tileX + (coverWidth - titleWidth) / 2;
 
-      renderer.drawText(
-          UI_10_FONT_ID,
-          titleX,
-          titleY,
-          line.c_str(),
-          true,
-          EpdFontFamily::REGULAR
-      );
+      renderer.drawText(UI_10_FONT_ID, titleX, titleY, line.c_str(), true, EpdFontFamily::REGULAR);
 
       titleY += titleLineHeight + titleLineGap;
     }
@@ -245,11 +234,7 @@ if (bookCount > 0 && selectorIndex >= 0 && selectorIndex < bookCount) {
     // Right column = 90 degrees on the outside right.
     if (!recentBooks[i].author.empty()) {
       const auto author =
-          renderer.truncatedText(
-              UI_10_FONT_ID,
-              recentBooks[i].author.c_str(),
-              coverHeightPx,
-              EpdFontFamily::ITALIC);
+          renderer.truncatedText(UI_10_FONT_ID, recentBooks[i].author.c_str(), coverHeightPx, EpdFontFamily::ITALIC);
 
       // Anchor the end of the vertical author line to the cover's bottom edge.
       const int authorBottomY = coverY + coverHeightPx - 1;
@@ -257,23 +242,14 @@ if (bookCount > 0 && selectorIndex >= 0 && selectorIndex < bookCount) {
       if (col == 1) {
         // Right-hand books: 90 degrees, reading in the opposite direction
         // from the 270-degree authors on the left.
-        const int authorLeftX =
-            tileX + coverWidth + titleCoverGap;
+        const int authorLeftX = tileX + coverWidth + titleCoverGap;
 
-        const int authorTextWidth =
-            renderer.getTextWidth(
-                UI_10_FONT_ID,
-                author.c_str(),
-                EpdFontFamily::ITALIC);
+        const int authorTextWidth = renderer.getTextWidth(UI_10_FONT_ID, author.c_str(), EpdFontFamily::ITALIC);
 
-        const int authorBandWidth =
-            renderer.getTextHeight(UI_10_FONT_ID);
+        const int authorBandWidth = renderer.getTextHeight(UI_10_FONT_ID);
 
         // Keep the bottom of the author aligned with the bottom of the cover.
-        const int authorTopY =
-            isTopRow
-                ? coverY
-                : authorBottomY - authorTextWidth;
+        const int authorTopY = isTopRow ? coverY : authorBottomY - authorTextWidth;
 
         const auto originalOrientation = renderer.getOrientation();
         const int portraitWidth = renderer.getScreenWidth();
@@ -281,20 +257,11 @@ if (bookCount > 0 && selectorIndex >= 0 && selectorIndex < bookCount) {
         // LandscapeCounterClockwise lets ordinary horizontal text appear as
         // 90-degree vertical text in portrait coordinates.
         const int rotatedX = authorTopY;
-        const int rotatedY =
-            portraitWidth - authorLeftX - authorBandWidth;
+        const int rotatedY = portraitWidth - authorLeftX - authorBandWidth;
 
-        renderer.setOrientation(
-            GfxRenderer::Orientation::LandscapeCounterClockwise);
+        renderer.setOrientation(GfxRenderer::Orientation::LandscapeCounterClockwise);
 
-        renderer.drawText(
-            UI_10_FONT_ID,
-            rotatedX,
-            rotatedY,
-            author.c_str(),
-            true,
-            EpdFontFamily::ITALIC
-        );
+        renderer.drawText(UI_10_FONT_ID, rotatedX, rotatedY, author.c_str(), true, EpdFontFamily::ITALIC);
 
         renderer.setOrientation(originalOrientation);
       } else {
@@ -305,39 +272,23 @@ if (bookCount > 0 && selectorIndex >= 0 && selectorIndex < bookCount) {
         const auto originalOrientation = renderer.getOrientation();
 
         const int portraitHeight = renderer.getScreenHeight();
-        const int authorBandWidth =
-            renderer.getTextHeight(UI_10_FONT_ID);
+        const int authorBandWidth = renderer.getTextHeight(UI_10_FONT_ID);
 
         // Keep the visible author band the same 9 px away from the cover.
-        const int authorLeftX =
-            tileX - titleCoverGap - authorBandWidth;
+        const int authorLeftX = tileX - titleCoverGap - authorBandWidth;
 
         // Convert the desired portrait-space anchor into
         // LandscapeClockwise coordinates.
         const int authorAnchorY =
-            isTopRow
-                ? coverY + renderer.getTextWidth(
-                               UI_10_FONT_ID,
-                               author.c_str(),
-                               EpdFontFamily::ITALIC)
-                : authorBottomY;
+            isTopRow ? coverY + renderer.getTextWidth(UI_10_FONT_ID, author.c_str(), EpdFontFamily::ITALIC)
+                     : authorBottomY;
 
-        const int rotatedX =
-            portraitHeight - 1 - authorAnchorY;
-        const int rotatedY =
-            authorLeftX;
+        const int rotatedX = portraitHeight - 1 - authorAnchorY;
+        const int rotatedY = authorLeftX;
 
-        renderer.setOrientation(
-            GfxRenderer::Orientation::LandscapeClockwise);
+        renderer.setOrientation(GfxRenderer::Orientation::LandscapeClockwise);
 
-        renderer.drawText(
-            UI_10_FONT_ID,
-            rotatedX,
-            rotatedY,
-            author.c_str(),
-            true,
-            EpdFontFamily::ITALIC
-        );
+        renderer.drawText(UI_10_FONT_ID, rotatedX, rotatedY, author.c_str(), true, EpdFontFamily::ITALIC);
 
         renderer.setOrientation(originalOrientation);
       }
