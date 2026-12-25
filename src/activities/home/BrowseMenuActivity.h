@@ -56,7 +56,6 @@ class BrowseMenuActivity final : public UiListActivity {
   int listCount() const override;
   void buildScreen(UiScreen& screen) override;
   void activateIndex(int index) override;
-  void onRowAction(const freeink::ui::ActionEvent& event) override;
   void onBackButton() override;
   void navigateButtons() override;
   void jumpToAdjacentSection(int direction);

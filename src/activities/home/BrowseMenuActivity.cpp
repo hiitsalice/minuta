@@ -248,10 +248,6 @@ void BrowseMenuActivity::openSleepTimeoutPicker() {
       });
 }
 
-void BrowseMenuActivity::onRowAction(const fui::ActionEvent& event) {
-  UiListActivity::onRowAction(event);
-}
-
 void BrowseMenuActivity::activateIndex(const int index) {
   if (index < 0 || static_cast<size_t>(index) >= visibleRows_.size()) return;
 
@@ -348,8 +344,7 @@ void BrowseMenuActivity::jumpToAdjacentSection(const int direction) {
         selectedIsTopLevel = true;
         break;
       }
-      if (visibleRows_[topLevelRows[i]].isSection &&
-          visibleRows_[topLevelRows[i]].section == selectedRow.section) {
+      if (visibleRows_[topLevelRows[i]].isSection && visibleRows_[topLevelRows[i]].section == selectedRow.section) {
         position = i;
       }
     }
@@ -400,13 +395,12 @@ void BrowseMenuActivity::buildScreen(UiScreen& screen) {
   props.rowHeight = static_cast<int16_t>(metrics.listRowHeight);
   props.rowGap = 0;
   props.valueInset = 3;  // air between the value and the row edge
-  // Keep the theme's standard 8px row inset, then centre the two root choices.
+  // Keep the theme's standard 8px row inset.
   constexpr int16_t kListSidePadding = 8;
   props.sidePadding = kListSidePadding;
   props.labelText = screen.theme().smallText;
   props.labelText.maxLines = 2;
   props.labelText.lineGap = 6;
-  // Outer menu labels deliberately share the inner menu's left alignment.
   syncListViewport(screen, props);
   screen.list(props);
 }
