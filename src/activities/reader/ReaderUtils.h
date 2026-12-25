@@ -41,11 +41,9 @@ struct PageTurnResult {
 };
 
 inline PageTurnResult detectPageTurn(const MappedInputManager& input) {
-  const bool usePress = false;  // long press is always active now (Off option removed)
   const auto prevButton = MappedInputManager::Button::Left;
   const auto nextButton = MappedInputManager::Button::Right;
   const auto pageButtonTriggered = [&](const MappedInputManager::Button button) {
-    if (usePress) return input.wasPressed(button);
     return input.wasLongPressed(button, SKIP_HOLD_MS) || input.wasReleased(button);
   };
   const bool prev = pageButtonTriggered(MappedInputManager::Button::PageBack) || pageButtonTriggered(prevButton);
