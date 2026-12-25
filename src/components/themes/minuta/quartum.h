@@ -1,6 +1,6 @@
 #pragma once
 
-#include "components/themes/lyra/LyraTheme.h"
+#include "components/themes/LyraTheme.h"
 
 class GfxRenderer;
 
@@ -19,6 +19,6 @@ constexpr ThemeMetrics values = [] {
 class QuartumTheme : public LyraTheme {
  public:
   void drawRecentBookCover(GfxRenderer& renderer, Rect rect, const std::vector<RecentBook>& recentBooks,
-                           const int selectorIndex, bool& coverRendered, bool& coverBufferStored,
-                           bool& bufferRestored, std::function<bool()> storeCoverBuffer) const override;
+                           const int selectorIndex, bool& coverRendered, bool& coverBufferStored, bool& bufferRestored,
+                           std::function<bool()> storeCoverBuffer) const override;
 };

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "components/themes/lyra/LyraTheme.h"
+#include "components/themes/LyraTheme.h"
 
 class GfxRenderer;
 
@@ -11,10 +11,10 @@ constexpr ThemeMetrics values = [] {
   ThemeMetrics v = LyraMetrics::values;
   // Solum home layout: cover sits slightly higher, with room below for
   // a 16pt title and 10pt author line.
-v.homeTopPadding = 67;
-v.homeCoverTileHeight = 675;
-v.homeCoverHeight = 600;
-v.homeRecentBooksCount = 1;
+  v.homeTopPadding = 67;
+  v.homeCoverTileHeight = 675;
+  v.homeCoverHeight = 600;
+  v.homeRecentBooksCount = 1;
   return v;
 }();
 }  // namespace SolumMetrics
@@ -22,6 +22,6 @@ v.homeRecentBooksCount = 1;
 class SolumTheme : public LyraTheme {
  public:
   void drawRecentBookCover(GfxRenderer& renderer, Rect rect, const std::vector<RecentBook>& recentBooks,
-                           const int selectorIndex, bool& coverRendered, bool& coverBufferStored,
-                           bool& bufferRestored, std::function<bool()> storeCoverBuffer) const override;
+                           const int selectorIndex, bool& coverRendered, bool& coverBufferStored, bool& bufferRestored,
+                           std::function<bool()> storeCoverBuffer) const override;
 };
