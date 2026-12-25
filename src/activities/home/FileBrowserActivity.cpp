@@ -487,9 +487,8 @@ void FileBrowserActivity::buildScreen(UiScreen& screen) {
   props.rowHeight = static_cast<int16_t>(UITheme::getInstance().getMetrics().listRowHeight);
   props.partialTrailingRow = false;
   // No extra space below the list: it runs down to the button hints.
-  const int16_t listBottomInset = 0;
-  syncListViewport(screen, props, false, listBottomInset);
-  screen.list(props, static_cast<int16_t>(screen.body().height - listBottomInset));
+  syncListViewport(screen, props, false, 0);
+  screen.list(props, static_cast<int16_t>(screen.body().height));
 }
 
 void FileBrowserActivity::drawChrome() {
