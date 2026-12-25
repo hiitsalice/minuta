@@ -34,7 +34,6 @@ bool WifiCredentialStore::fromJson(JsonVariantConst doc) {
   credentials.reserve(std::min(arr.size(), MAX_NETWORKS));
   bool needsResave = false;
 
-
   for (JsonObjectConst obj : arr) {
     if (credentials.size() >= MAX_NETWORKS) break;
     WifiCredential cred;

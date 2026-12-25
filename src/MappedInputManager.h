@@ -47,7 +47,6 @@ class MappedInputManager {
   void suppressRelease(Button button) const;
   bool isPressed(Button button) const;
   constexpr bool wasBackGesture() const { return false; }
-  constexpr bool wasMenuGesture() const { return false; }
   bool wasAnyPressed() const;
   bool wasAnyReleased() const;
   unsigned long getHeldTime() const;
@@ -59,8 +58,6 @@ class MappedInputManager {
                               const char* up, const char* down) const;
   // Returns the raw front button index that was pressed this frame (or -1 if none).
   int getPressedFrontButton() const;
-  // Returns the raw front button index that was released this frame (or -1 if none).
-  int getReleasedFrontButton() const;
 
  private:
   HalGPIO& gpio;
