@@ -311,7 +311,7 @@ On the **Xteink X3**, the gyroscope can be used to turn pages by tilting the dev
 
 When reading an EPUB that contains endnotes, you can navigate to the endnote text by selecting the endnote reference in the book. From the endnote, you can return to your original reading position.
 
-If the device goes to sleep or you close the book while viewing a endnote, the book reopens to your original reading position, not the endnote.
+If the device goes to sleep or you close the book while viewing an endnote, the book reopens to your original reading position, not the endnote.
 
 ### System Navigation
 
@@ -360,7 +360,7 @@ The options are grouped into **Navigation**, **Tools** and **Appearance**, which
 
 **Appearance**
 
-- **Status Bar** – Customise the status bar shown while reading.
+- **Status Bar** – Customize the status bar shown while reading.
 - **Text Settings** – Font, text size, spacing and other layout options.
 - **Reader Orientation** – Cycle through screen orientations without leaving the reader.
 
