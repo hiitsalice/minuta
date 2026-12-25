@@ -3,7 +3,7 @@
 
 #include "ImageToFramebufferDecoder.h"
 
-// Streaming JPEG/PNG/GIF header parser: finds image dimensions from the first few
+// Streaming JPEG/PNG header parser: finds image dimensions from the first few
 // KB of a compressed stream without inflating the whole image. Feed bytes via
 // the Print interface (e.g. Epub::readItemContentsToStream with
 // allowEarlyStop=true); write() returns short once the dimensions are known or

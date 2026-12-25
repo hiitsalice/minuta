@@ -31,7 +31,7 @@ bool Epub::findContentOpfFile(std::string* contentOpfFile) const {
     return false;
   }
 
-  // Stream read
+  // Stream read (reusing your existing stream logic)
   if (!readItemContentsToStream(containerPath, containerParser, 512)) {
     LOG_ERR("EBP", "Could not read META-INF/container.xml");
     return false;
@@ -195,7 +195,7 @@ bool Epub::parseTocNavFile() const {
   }
 
   // Note: We can't use `contentBasePath` here as the nav file may be in a different folder to the content.opf
-  // and the XHTML nav file will have hrefs relative to itself
+  // and the HTMLX nav file will have hrefs relative to itself
   const std::string navContentBasePath = tocNavItem.substr(0, tocNavItem.find_last_of('/') + 1);
   TocNavParser navParser(navContentBasePath, navSize, bookMetadataCache.get());
 
@@ -589,16 +589,16 @@ bool Epub::load(const bool buildIfMissing, const bool skipLoadingCss) {
 
 bool Epub::clearCache() const {
   if (!Storage.exists(cachePath.c_str())) {
-    LOG_DBG("EBP", "Cache does not exist, no action needed");
+    LOG_DBG("EPB", "Cache does not exist, no action needed");
     return true;
   }
 
   if (!Storage.removeDir(cachePath.c_str())) {
-    LOG_ERR("EBP", "Failed to clear cache");
+    LOG_ERR("EPB", "Failed to clear cache");
     return false;
   }
 
-  LOG_DBG("EBP", "Cache cleared successfully");
+  LOG_DBG("EPB", "Cache cleared successfully");
   return true;
 }
 
@@ -931,6 +931,27 @@ int Epub::getTocItemsCount() const {
   }
 
   return bookMetadataCache->getTocCount();
+}
+
+// work out the section index for a toc index
+int Epub::getSpineIndexForTocIndex(const int tocIndex) const {
+  if (!bookMetadataCache || !bookMetadataCache->isLoaded()) {
+    LOG_ERR("EBP", "getSpineIndexForTocIndex called but cache not loaded");
+    return 0;
+  }
+
+  if (tocIndex < 0 || tocIndex >= bookMetadataCache->getTocCount()) {
+    LOG_ERR("EBP", "getSpineIndexForTocIndex: tocIndex %d out of range", tocIndex);
+    return 0;
+  }
+
+  const int spineIndex = bookMetadataCache->getTocEntry(tocIndex).spineIndex;
+  if (spineIndex < 0) {
+    LOG_DBG("EBP", "Section not found for TOC index %d", tocIndex);
+    return 0;
+  }
+
+  return spineIndex;
 }
 
 int Epub::getTocIndexForSpineIndex(const int spineIndex) const { return getSpineItem(spineIndex).tocIndex; }

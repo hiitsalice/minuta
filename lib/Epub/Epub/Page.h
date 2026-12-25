@@ -6,6 +6,7 @@
 #include <utility>
 #include <vector>
 
+#include "FootnoteEntry.h"
 #include "../../src/HighlightEntry.h"
 #include "FootnoteEntry.h"
 #include "blocks/ImageBlock.h"
@@ -26,7 +27,7 @@ class PageElement {
   virtual ~PageElement() = default;
   virtual void render(GfxRenderer& renderer, int fontId, int xOffset, int yOffset) = 0;
   virtual bool serialize(HalFile& file) = 0;
-  virtual PageElementTag getTag() const = 0;
+  virtual PageElementTag getTag() const = 0;  // Add type identification
 };
 
 // a line from a block element
@@ -45,7 +46,7 @@ class PageLine final : public PageElement {
   static std::unique_ptr<PageLine> deserialize(HalFile& file);
 };
 
-// an image on a page
+// New PageImage class
 class PageImage final : public PageElement {
   std::shared_ptr<ImageBlock> imageBlock;
 
@@ -120,5 +121,33 @@ class Page {
       return element->getTag() == TAG_PageImage &&
              static_cast<const PageImage&>(*element).getImageBlock().needsDecode();
     });
+  }
+
+  // Get bounding box of all images on the page (union of image rects)
+  // Returns false if no images. Coordinates are relative to page origin.
+  bool getImageBoundingBox(int16_t& outX, int16_t& outY, int16_t& outW, int16_t& outH) const {
+    bool found = false;
+    int16_t minX = INT16_MAX, minY = INT16_MAX, maxX = INT16_MIN, maxY = INT16_MIN;
+    for (const auto& el : elements) {
+      if (el->getTag() == TAG_PageImage) {
+        const auto& img = static_cast<const PageImage&>(*el);
+        int16_t x = img.xPos;
+        int16_t y = img.yPos;
+        int16_t right = x + img.getImageBlock().getWidth();
+        int16_t bottom = y + img.getImageBlock().getHeight();
+        minX = std::min(minX, x);
+        minY = std::min(minY, y);
+        maxX = std::max(maxX, right);
+        maxY = std::max(maxY, bottom);
+        found = true;
+      }
+    }
+    if (found) {
+      outX = minX;
+      outY = minY;
+      outW = maxX - minX;
+      outH = maxY - minY;
+    }
+    return found;
   }
 };

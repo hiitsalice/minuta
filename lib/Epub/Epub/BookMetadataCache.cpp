@@ -313,7 +313,7 @@ bool BookMetadataCache::buildBookBin(const std::string& epubPath, const BookMeta
 
     spineEntry.tocIndex = spineToTocIndex[i];
 
-    // Not a huge deal if we don't find a TOC entry for the spine entry, this is expected behaviour for EPUBs
+    // Not a huge deal if we don't fine a TOC entry for the spine entry, this is expected behaviour for EPUBs
     // Logging here is for debugging
     if (spineEntry.tocIndex == -1) {
       LOG_DBG("BMC", "Warning: Could not find TOC entry for spine item %d: %s, using title from last section", i,
@@ -429,8 +429,9 @@ void BookMetadataCache::createTocEntry(const std::string& title, const std::stri
                            return a.hrefHash < b.hrefHash || (a.hrefHash == b.hrefHash && a.hrefLen < b.hrefLen);
                          });
 
-    if (it != spineHrefIndex.end() && it->hrefHash == targetHash && it->hrefLen == targetLen) {
+    while (it != spineHrefIndex.end() && it->hrefHash == targetHash && it->hrefLen == targetLen) {
       spineIndex = it->spineIndex;
+      break;
     }
 
     if (spineIndex == -1) {

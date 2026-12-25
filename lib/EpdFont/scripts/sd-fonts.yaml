@@ -17,7 +17,7 @@
 #                  url:  download URL (for fonts not in the repo)
 #
 # Variable fonts:
-#   Some fonts (e.g. Bitter, Inter, Alegreya) are distributed as variable fonts.
+#   Some fonts (Bitter, Inter, Alegreya) are distributed as variable fonts.
 #   freetype-py can't set variable font axis values, so the build script
 #   uses fonttools.instancer to extract static instances automatically.
 #
@@ -250,7 +250,7 @@ families:
       italic:     {url: "https://raw.githubusercontent.com/adobe-fonts/source-code-pro/release/TTF/SourceCodePro-It.ttf"}
       bolditalic: {url: "https://raw.githubusercontent.com/adobe-fonts/source-code-pro/release/TTF/SourceCodePro-BoldIt.ttf"}
 
-  # ── Dyslexia ───────────────────────────────────────────────────────────
+  # ── Dyslexia ───────────────────────────────────────────────────────────────
 
   - name: OpenDyslexic
     description: "Dyslexia-friendly font (Latin)"

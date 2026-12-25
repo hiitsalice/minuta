@@ -312,6 +312,7 @@ bool isWordCharacter(uint32_t cp) {
 
   // Rejects Modifier Minus (0x02D7), Small Hyphen (0xFE63), and Fullwidth Hyphen (0xFF0D)
   if (cp == 0x02D7 || cp == 0xFE63 || cp == 0xFF0D) return false;
+  // Assume all other Unicode ranges (accented letters, Cyrillic, Greek, etc.) are valid
 
   // Assume all other Unicode ranges (accented letters, Cyrillic, Greek, etc.) are valid
   return true;
@@ -635,6 +636,11 @@ void ParsedText::setRubyGroupAt(size_t startIndex, size_t count, const std::stri
     wordContinues[idx] = true;       // Prevent page breaker from splitting the Group Ruby!
     wordNoSpaceBefore[idx] = false;  // Ensure allowsBreak returns false!
   }
+}
+
+void ParsedText::ensureRubyCapacity() {
+  // No-op: rubyTexts is a std::deque (chunked growth, no capacity to pre-reserve
+  // and no large contiguous reallocation to avoid). Kept for call-site stability.
 }
 
 int ParsedText::resolveFirstLineIndent(const bool isFirstLine, const GfxRenderer& renderer, const int fontId) const {
@@ -1590,7 +1596,8 @@ void ParsedText::extractLine(const size_t breakIndex, const int pageWidth, const
   }
 
   auto block = std::make_shared<TextBlock>(lineWords, lineXPos, lineWordStyles, outBoundaries, outSuffixX,
-                                           lineWordVisibleOffsets, blockStyle, std::move(lineRubyTexts));
+                                           lineWordVisibleOffsets, blockStyle,
+                                           std::move(lineRubyTexts));
   if (!block->valid()) {
     LOG_ERR("PTX", "Dropping line: TextBlock arena allocation failed");
     return;
