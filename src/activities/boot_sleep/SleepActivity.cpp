@@ -560,8 +560,6 @@ void SleepActivity::renderDefaultSleepScreen() const {
 
   constexpr int logoWidth = 150;
   constexpr int logoHeight = 86;
-  constexpr int arcDepth = 8;
-  constexpr int tracking = 1;
 
   // Centre the actual curved glyph bounds, not the font line boxes.
   // The title's outermost glyph pixels extend from titleY - 3.
@@ -600,13 +598,9 @@ void SleepActivity::renderDefaultSleepScreen() const {
   {
     const char* text = "Minuta";
     constexpr int length = 6;
-    constexpr int arcDepth = 4;
     constexpr int tracking = 1;
     char glyph[2] = {'\0', '\0'};
 
-    int totalWidth = renderer.getTextAdvanceX(
-        UI_12_FONT_ID, text, EpdFontFamily::REGULAR) +
-        tracking * (length - 1);
     char prefix[9] = {};
     constexpr int verticalOffsets[6] = {0, -2, -4, -4, -2, 0};
     constexpr int horizontalOffsets[6] = {0, -1, -1, -1, -1, -2};
