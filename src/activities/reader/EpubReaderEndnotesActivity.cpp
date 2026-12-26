@@ -1,4 +1,4 @@
-#include "EpubReaderFootnotesActivity.h"
+#include "EpubReaderEndnotesActivity.h"
 
 #include <GfxRenderer.h>
 #include <I18n.h>
@@ -10,35 +10,35 @@
 
 namespace fui = freeink::ui;
 
-EpubReaderFootnotesActivity::EpubReaderFootnotesActivity(GfxRenderer& renderer, MappedInputManager& mappedInput,
-                                                         const std::vector<FootnoteEntry>& footnotes)
-    : UiListActivity("EpubReaderFootnotes", renderer, mappedInput), footnotes(footnotes) {
+EpubReaderEndnotesActivity::EpubReaderEndnotesActivity(GfxRenderer& renderer, MappedInputManager& mappedInput,
+                                                         const std::vector<FootnoteEntry>& endnotes)
+    : UiListActivity("EpubReaderEndnotes", renderer, mappedInput), endnotes(endnotes) {
   buildRowItems();
 }
 
-// footnotes never changes after construction (no reload path), so this only
+// endnotes never changes after construction (no reload path), so this only
 // needs to run once here rather than on every buildScreen() call.
-void EpubReaderFootnotesActivity::buildRowItems() {
+void EpubReaderEndnotesActivity::buildRowItems() {
   rowItems.clear();
-  rowItems.reserve(footnotes.size());
-  for (const auto& footnote : footnotes) {
+  rowItems.reserve(endnotes.size());
+  for (const auto& endnote : endnotes) {
     fui::ListItem item;
-    item.label = footnote.number[0] ? footnote.number : tr(STR_LINK);
+    item.label = endnote.number[0] ? endnote.number : tr(STR_LINK);
     item.actionValue = static_cast<int16_t>(rowItems.size());
     rowItems.push_back(item);
   }
 }
 
-void EpubReaderFootnotesActivity::activateIndex(const int index) {
+void EpubReaderEndnotesActivity::activateIndex(const int index) {
   if (index < 0 || index >= listCount()) return;
   // The activated row leaves this screen; a lingering flash would gray an
   // unrelated element on the next render.
   app.clearTapFlash();
-  setResult(FootnoteResult{footnotes[index].href});
+  setResult(FootnoteResult{endnotes[index].href});
   finish();
 }
 
-bool EpubReaderFootnotesActivity::handleButtons() {
+bool EpubReaderEndnotesActivity::handleButtons() {
   if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
     ActivityResult result;
     result.isCancelled = true;
@@ -56,7 +56,7 @@ bool EpubReaderFootnotesActivity::handleButtons() {
   return false;
 }
 
-void EpubReaderFootnotesActivity::buildScreen(UiScreen& screen) {
+void EpubReaderEndnotesActivity::buildScreen(UiScreen& screen) {
   const auto& metrics = UITheme::getInstance().getMetrics();
   const Rect safe = UITheme::getInstance().getScreenSafeArea(renderer, true, false);
   // Content: the safe area minus the header band GUI.drawHeader paints.
@@ -69,7 +69,7 @@ void EpubReaderFootnotesActivity::buildScreen(UiScreen& screen) {
                                       static_cast<int16_t>(safe.x)});
   screen.spacer(static_cast<int16_t>(metrics.verticalSpacing > 6 ? metrics.verticalSpacing - 6 : 0));
 
-  if (footnotes.empty()) {
+  if (endnotes.empty()) {
     renderer.drawCenteredText(UI_10_FONT_ID, 400, tr(STR_NO_FOOTNOTES));
     return;
   }
@@ -90,7 +90,7 @@ void EpubReaderFootnotesActivity::buildScreen(UiScreen& screen) {
   screen.list(props);
 }
 
-void EpubReaderFootnotesActivity::drawChrome() {
+void EpubReaderEndnotesActivity::drawChrome() {
   const auto& metrics = UITheme::getInstance().getMetrics();
   const Rect safe = UITheme::getInstance().getScreenSafeArea(renderer, true, false);
   // Header via GUI.drawHeader (already FreeInkUI-themed); the rest of the
@@ -99,8 +99,8 @@ void EpubReaderFootnotesActivity::drawChrome() {
                  tr(STR_FOOTNOTES));
 }
 
-void EpubReaderFootnotesActivity::drawFooter() {
-  const auto labels = footnotes.empty() ? mappedInput.mapLabels(tr(STR_BACK), "", "", "")
+void EpubReaderEndnotesActivity::drawFooter() {
+  const auto labels = endnotes.empty() ? mappedInput.mapLabels(tr(STR_BACK), "", "", "")
                                         : mappedInput.mapLabels(tr(STR_BACK), tr(STR_SELECT), "", "");
   GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4, -1, listFillsArea());
 }

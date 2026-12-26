@@ -9,7 +9,7 @@
 #include "../../HighlightEntry.h"
 #include "activities/UiListActivity.h"
 
-class EpubReaderBookmarksActivity final : public UiListActivity {
+class EpubReaderHighlightsActivity final : public UiListActivity {
   // The list rides the UiListActivity scaffold (themed rows and touch routing);
   std::shared_ptr<Epub> epub;
   std::string epubPath;
@@ -26,13 +26,13 @@ class EpubReaderBookmarksActivity final : public UiListActivity {
   // Row buffers derived from saved items, rebuilt only when they change
   // (onEnter() load, post-delete) instead of on every repaint — buildScreen()
   // used to re-compose a percentage/chapter/TOC-title subtitle string per
-  // bookmark on every render (cursor move, tap flash, ...).
+  // highlight on every render (cursor move, tap flash, ...).
   std::vector<std::string> savedSubtitles;
   std::vector<freeink::ui::ListItem> savedRowItems;
   void rebuildSavedRowItems();
 
  public:
-  explicit EpubReaderBookmarksActivity(GfxRenderer& renderer, MappedInputManager& mappedInput,
+  explicit EpubReaderHighlightsActivity(GfxRenderer& renderer, MappedInputManager& mappedInput,
                                        const std::shared_ptr<Epub>& epub, const std::string& epubPath);
   void onEnter() override;
   void render(RenderLock&&) override;
@@ -45,9 +45,9 @@ class EpubReaderBookmarksActivity final : public UiListActivity {
   // Back cancels with a result; Confirm opens on RELEASE (a hold is "delete").
   bool handleButtons() override;
 
-  // Open the selected bookmark: finishes with a ProgressChangeResult for the reader.
+  // Open the selected highlight: finishes with a ProgressChangeResult for the reader.
   void openSelectedItem();
 
-  // Delete the currently selected bookmark and persist the list
+  // Delete the currently selected highlight and persist the list
   void deleteSelectedItem();
 };

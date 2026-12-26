@@ -1,4 +1,4 @@
-#include "EpubReaderBookmarksActivity.h"
+#include "EpubReaderHighlightsActivity.h"
 
 #include <GfxRenderer.h>
 #include <I18n.h>
@@ -18,13 +18,13 @@ namespace {
 constexpr int ENTER_DELETE_MODE_MS = 700;
 }  // namespace
 
-EpubReaderBookmarksActivity::EpubReaderBookmarksActivity(GfxRenderer& renderer, MappedInputManager& mappedInput,
+EpubReaderHighlightsActivity::EpubReaderHighlightsActivity(GfxRenderer& renderer, MappedInputManager& mappedInput,
                                                          const std::shared_ptr<Epub>& epub, const std::string& epubPath)
-    : UiListActivity("EpubReaderBookmarks", renderer, mappedInput),
+    : UiListActivity("EpubReaderHighlights", renderer, mappedInput),
       epub(epub),
       epubPath(epubPath) {}
 
-void EpubReaderBookmarksActivity::onEnter() {
+void EpubReaderHighlightsActivity::onEnter() {
   UiListActivity::onEnter();
 
   if (!epub) {
@@ -39,11 +39,11 @@ void EpubReaderBookmarksActivity::onEnter() {
   rebuildSavedRowItems();
 }
 
-// Derives savedSubtitles/savedRowItems from `bookmarks`. Called
-// whenever `bookmarks` changes (onEnter() load, post-delete) so buildScreen()
+// Derives savedSubtitles/savedRowItems from `highlights`. Called
+// whenever `highlights` changes (onEnter() load, post-delete) so buildScreen()
 // reuses the cached rows on every repaint instead of re-composing a
-// percentage/chapter/TOC-title subtitle string per bookmark each time.
-void EpubReaderBookmarksActivity::rebuildSavedRowItems() {
+// percentage/chapter/TOC-title subtitle string per highlight each time.
+void EpubReaderHighlightsActivity::rebuildSavedRowItems() {
   savedRows.clear();
   savedSubtitles.clear();
   savedRowItems.clear();
@@ -128,7 +128,7 @@ void EpubReaderBookmarksActivity::rebuildSavedRowItems() {
 
 }
 
-void EpubReaderBookmarksActivity::openSelectedItem() {
+void EpubReaderHighlightsActivity::openSelectedItem() {
   if (savedRows.empty()) {
     return;
   }
@@ -163,7 +163,7 @@ void EpubReaderBookmarksActivity::openSelectedItem() {
   finish();
 }
 
-void EpubReaderBookmarksActivity::activateIndex(const int index) {
+void EpubReaderHighlightsActivity::activateIndex(const int index) {
   // The interaction table can deliver a row index captured before a delete
   // shrank the list; the next render re-registers the rows.
   if (index < 0 || index >= listCount()) return;
@@ -174,7 +174,7 @@ void EpubReaderBookmarksActivity::activateIndex(const int index) {
   openSelectedItem();
 }
 
-bool EpubReaderBookmarksActivity::handleButtons() {
+bool EpubReaderHighlightsActivity::handleButtons() {
   static bool confirmHeld = false;
   static bool confirmLongHandled = false;
 
@@ -218,7 +218,7 @@ bool EpubReaderBookmarksActivity::handleButtons() {
 }
 
 
-void EpubReaderBookmarksActivity::deleteSelectedItem() {
+void EpubReaderHighlightsActivity::deleteSelectedItem() {
   if (savedRows.empty()) {
     return;
   }
@@ -252,14 +252,14 @@ void EpubReaderBookmarksActivity::deleteSelectedItem() {
   requestUpdate(true);
 }
 
-void EpubReaderBookmarksActivity::drawChrome() {
+void EpubReaderHighlightsActivity::drawChrome() {
   const auto& metrics = UITheme::getInstance().getMetrics();
   GUI.drawHeader(renderer,
                  Rect{0, metrics.topPadding - 6, renderer.getScreenWidth(), metrics.headerHeight},
                  "Highlight");
 }
 
-void EpubReaderBookmarksActivity::buildScreen(UiScreen& screen) {
+void EpubReaderHighlightsActivity::buildScreen(UiScreen& screen) {
   const auto& metrics = UITheme::getInstance().getMetrics();
   const Rect safe = UITheme::getInstance().getScreenSafeArea(renderer, true, false);
   // Content below the Highlight header, down to the button hints.
@@ -274,7 +274,7 @@ void EpubReaderBookmarksActivity::buildScreen(UiScreen& screen) {
     return;
   }
 
-  // savedSubtitles/savedRowItems are built once whenever `bookmarks`
+  // savedSubtitles/savedRowItems are built once whenever `highlights`
   // changes (see rebuildSavedRowItems()) and reused here on every repaint.
   fui::ListProps props;
   props.items = savedRowItems.data();
@@ -298,7 +298,7 @@ void EpubReaderBookmarksActivity::buildScreen(UiScreen& screen) {
   screen.list(props);
 }
 
-void EpubReaderBookmarksActivity::render(RenderLock&&) {
+void EpubReaderHighlightsActivity::render(RenderLock&&) {
   renderer.clearScreen();
 
   const auto pageWidth = renderer.getScreenWidth();
