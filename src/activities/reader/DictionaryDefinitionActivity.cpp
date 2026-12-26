@@ -49,13 +49,12 @@ constexpr size_t kMaxStyledHtmlBytes = 16 * 1024;
 
 bool isDictionaryHeading(const char* text) {
   static constexpr const char* HEADINGS[] = {
-      "Noun", "Verb", "Adjective", "Adverb", "Pronoun",
-      "Preposition", "Conjunction", "Interjection", "Determiner",
-      "Article", "Numeral", "Particle", "Prefix", "Suffix",
-      "Phrase", "Proverb", "Idiom", "Synonym", "Synonyms",
-      "Antonym", "Antonyms", "Etymology", "Usage Note",
-      "Usage Notes", "Alternative Forms", "Derived Terms",
-      "Related Terms",
+      "Noun",          "Verb",          "Adjective",    "Adverb",      "Pronoun",
+      "Preposition",   "Conjunction",   "Interjection", "Determiner",  "Article",
+      "Numeral",       "Particle",      "Prefix",       "Suffix",      "Phrase",
+      "Proverb",       "Idiom",         "Synonym",      "Synonyms",    "Antonym",
+      "Antonyms",      "Etymology",     "Usage Note",   "Usage Notes", "Alternative Forms",
+      "Derived Terms", "Related Terms",
   };
   return std::any_of(std::begin(HEADINGS), std::end(HEADINGS),
                      [text](const char* heading) { return strcmp(text, heading) == 0; });
@@ -190,30 +189,30 @@ size_t decodeEntityAt(const std::string& s, const size_t i, std::string* out) {
 
 // The real parts of speech: a line that is just one of these is a heading.
 bool isTruePos(const std::string& s) {
-  static constexpr const char* POS[] = {"noun",        "verb",        "adjective", "adverb",
-                                        "pronoun",     "preposition", "conjunction", "interjection",
-                                        "determiner",  "article",     "numeral",   "particle"};
+  static constexpr const char* POS[] = {"noun",       "verb",        "adjective",   "adverb",
+                                        "pronoun",    "preposition", "conjunction", "interjection",
+                                        "determiner", "article",     "numeral",     "particle"};
   const std::string low = lowerAscii(s);
   return std::any_of(std::begin(POS), std::end(POS), [&low](const char* p) { return low == p; });
 }
 
 // Cambridge sub-section names: "Verbs", "Adjectives", ... (lower case in)
 bool isSubLabel(const std::string& low) {
-  static constexpr const char* LABELS[] = {"verbs",    "adjectives", "adverbs",      "nouns",  "prepositions",
-                                           "phrases",  "types",      "idioms",       "pronouns", "conjunctions",
-                                           "phrasal verbs", "determiners"};
+  static constexpr const char* LABELS[] = {"verbs",        "adjectives",   "adverbs",       "nouns",
+                                           "prepositions", "phrases",      "types",         "idioms",
+                                           "pronouns",     "conjunctions", "phrasal verbs", "determiners"};
   return std::any_of(std::begin(LABELS), std::end(LABELS), [&low](const char* l) { return low == l; });
 }
 
 // "verb transitive", "noun countable": a line made only of part-of-speech words (lower case in).
 bool isPosPhrase(const std::string& low) {
-  static constexpr const char* WORDS[] = {"noun",     "verb",      "adjective", "adverb",    "pronoun",
-                                          "preposition", "conjunction", "interjection", "determiner", "exclamation",
-                                          "transitive", "intransitive", "countable", "uncountable", "plural",
-                                          "singular", "phrasal",   "modal",     "auxiliary", "abbreviation",
-                                          "prefix",   "suffix",    "idiom",     "symbol"};
-  static constexpr const char* POS[] = {"noun", "verb", "adjective", "adverb", "pronoun", "preposition",
-                                        "conjunction", "interjection", "determiner", "exclamation"};
+  static constexpr const char* WORDS[] = {"noun",        "verb",         "adjective",    "adverb",      "pronoun",
+                                          "preposition", "conjunction",  "interjection", "determiner",  "exclamation",
+                                          "transitive",  "intransitive", "countable",    "uncountable", "plural",
+                                          "singular",    "phrasal",      "modal",        "auxiliary",   "abbreviation",
+                                          "prefix",      "suffix",       "idiom",        "symbol"};
+  static constexpr const char* POS[] = {"noun",        "verb",        "adjective",    "adverb",     "pronoun",
+                                        "preposition", "conjunction", "interjection", "determiner", "exclamation"};
   int words = 0;
   bool hasPos = false;
   size_t i = 0;
@@ -233,13 +232,15 @@ bool isPosPhrase(const std::string& low) {
 // Section names that open a block of related words ("See also: ...", "Type of: ...").
 bool isSectionLabel(const std::string& lowHead) {
   static constexpr const char* LABELS[] = {
-      "see also", "see", "type of", "types", "encyclopedia", "derived forms", "derived form", "derived",
-      "part of", "parts", "has parts", "sounds like", "antonym", "antonyms", "synonym", "synonyms", "similar",
-      "hypernym", "hyponym", "member of", "members", "has members", "substance of", "substances",
-      "has substances", "has types", "category", "categories", "usage", "domain", "verb group", "entails",
-      "cause", "causes", "pertains to", "related", "related words", "phrases", "phrase", "attributes",
-      "wikipedia", "example", "examples", "collocations", "word family", "idioms", "idiom", "phrasal verbs", "phrasal verb", "proverb", "proverbs", "compare",
-      "opposite", "origin", "etymology", "derivatives", "also"};
+      "see also",    "see",           "type of",     "types",          "encyclopedia", "derived forms", "derived form",
+      "derived",     "part of",       "parts",       "has parts",      "sounds like",  "antonym",       "antonyms",
+      "synonym",     "synonyms",      "similar",     "hypernym",       "hyponym",      "member of",     "members",
+      "has members", "substance of",  "substances",  "has substances", "has types",    "category",      "categories",
+      "usage",       "domain",        "verb group",  "entails",        "cause",        "causes",        "pertains to",
+      "related",     "related words", "phrases",     "phrase",         "attributes",   "wikipedia",     "example",
+      "examples",    "collocations",  "word family", "idioms",         "idiom",        "phrasal verbs", "phrasal verb",
+      "proverb",     "proverbs",      "compare",     "opposite",       "origin",       "etymology",     "derivatives",
+      "also"};
   return std::any_of(std::begin(LABELS), std::end(LABELS), [&lowHead](const char* l) { return lowHead == l; });
 }
 
@@ -343,12 +344,13 @@ bool isPronunciationLine(const std::string& t) {
   if (t.size() > 160) return false;
   if (containsIpa(t)) return true;
   static constexpr const char* MARKS[] = {"UK [", "US [", "UK /", "US /", "UK[", "US["};
-  return std::any_of(std::begin(MARKS), std::end(MARKS), [&t](const char* m) { return t.find(m) != std::string::npos; });
+  return std::any_of(std::begin(MARKS), std::end(MARKS),
+                     [&t](const char* m) { return t.find(m) != std::string::npos; });
 }
 
 bool isExampleBullet(const uint32_t cp) {
-  return cp == 0xB7 || cp == 0x2022 || cp == 0x2023 || cp == 0x2027 || cp == 0x2043 || cp == 0x2219 ||
-         cp == 0x25CF || cp == 0x25CB || cp == 0x25E6 || cp == 0x25AA;
+  return cp == 0xB7 || cp == 0x2022 || cp == 0x2023 || cp == 0x2027 || cp == 0x2043 || cp == 0x2219 || cp == 0x25CF ||
+         cp == 0x25CB || cp == 0x25E6 || cp == 0x25AA;
 }
 bool isMarkerShape(const uint32_t cp) { return cp >= 0x25A0 && cp <= 0x25FF; }
 bool isDashCodepoint(const uint32_t cp) {
@@ -432,8 +434,8 @@ std::string stripWordWebRespelling(const std::string& html) {
     }
     const size_t gt = html.find('>', p);
     const size_t close = html.find("</span>", p);
-    const bool respelling =
-        gt != std::string::npos && close != std::string::npos && html.substr(p, gt - p).find("Key:") != std::string::npos;
+    const bool respelling = gt != std::string::npos && close != std::string::npos &&
+                            html.substr(p, gt - p).find("Key:") != std::string::npos;
     out.append(html, i, p - i);
     if (!respelling) {
       out.append(html, p, 1);
@@ -454,32 +456,36 @@ struct NamedEntity {
 };
 
 constexpr NamedEntity kEntities[] = {
-    {"lsqb", 0x5B},   {"rsqb", 0x5D},   {"lbrack", 0x5B}, {"rbrack", 0x5D}, {"lpar", 0x28},   {"rpar", 0x29},
-    {"lcub", 0x7B},   {"rcub", 0x7D},   {"lbrace", 0x7B}, {"rbrace", 0x7D}, {"num", 0x23},    {"dollar", 0x24},
-    {"percnt", 0x25}, {"ast", 0x2A},    {"plus", 0x2B},   {"comma", 0x2C},  {"period", 0x2E}, {"colon", 0x3A},
-    {"semi", 0x3B},   {"equals", 0x3D}, {"quest", 0x3F},  {"excl", 0x21},   {"commat", 0x40}, {"sol", 0x2F},
-    {"bsol", 0x5C},   {"lowbar", 0x5F}, {"grave", 0x60},  {"verbar", 0x7C}, {"vert", 0x7C},   {"hyphen", 0x2D},
-    {"dash", 0x2D},   {"nbsp", 0xA0},   {"ensp", 0x2002}, {"emsp", 0x2003}, {"thinsp", 0x2009}, {"hairsp", 0x200A},
-    {"ndash", 0x2013}, {"mdash", 0x2014}, {"hellip", 0x2026}, {"lsquo", 0x2018}, {"rsquo", 0x2019},
-    {"sbquo", 0x201A}, {"ldquo", 0x201C}, {"rdquo", 0x201D}, {"bdquo", 0x201E}, {"laquo", 0xAB}, {"raquo", 0xBB},
-    {"bull", 0x2022}, {"middot", 0xB7}, {"copy", 0xA9},   {"reg", 0xAE},    {"trade", 0x2122}, {"deg", 0xB0},
-    {"plusmn", 0xB1}, {"times", 0xD7},  {"divide", 0xF7}, {"frac12", 0xBD}, {"frac14", 0xBC}, {"frac34", 0xBE},
-    {"pound", 0xA3},  {"euro", 0x20AC}, {"yen", 0xA5},    {"cent", 0xA2},   {"sect", 0xA7},  {"para", 0xB6},
-    {"dagger", 0x2020}, {"Dagger", 0x2021}, {"prime", 0x2032}, {"Prime", 0x2033}, {"micro", 0xB5},
-    {"sup1", 0xB9},   {"sup2", 0xB2},   {"sup3", 0xB3},   {"ordf", 0xAA},   {"ordm", 0xBA},  {"iexcl", 0xA1},
-    {"iquest", 0xBF}, {"minus", 0x2212}, {"ne", 0x2260},  {"le", 0x2264},   {"ge", 0x2265},
-    {"larr", 0x2190}, {"rarr", 0x2192}, {"uarr", 0x2191}, {"darr", 0x2193},
-    {"shy", 0},       {"zwj", 0},       {"zwnj", 0},      {"lrm", 0},       {"rlm", 0},
-    {"Agrave", 0xC0}, {"Aacute", 0xC1}, {"Acirc", 0xC2},  {"Atilde", 0xC3}, {"Auml", 0xC4},  {"Aring", 0xC5},
-    {"AElig", 0xC6},  {"Ccedil", 0xC7}, {"Egrave", 0xC8}, {"Eacute", 0xC9}, {"Ecirc", 0xCA}, {"Euml", 0xCB},
-    {"Igrave", 0xCC}, {"Iacute", 0xCD}, {"Icirc", 0xCE},  {"Iuml", 0xCF},   {"Ntilde", 0xD1}, {"Ograve", 0xD2},
-    {"Oacute", 0xD3}, {"Ocirc", 0xD4},  {"Otilde", 0xD5}, {"Ouml", 0xD6},   {"Oslash", 0xD8}, {"Ugrave", 0xD9},
-    {"Uacute", 0xDA}, {"Ucirc", 0xDB},  {"Uuml", 0xDC},   {"Yacute", 0xDD}, {"szlig", 0xDF},
-    {"agrave", 0xE0}, {"aacute", 0xE1}, {"acirc", 0xE2},  {"atilde", 0xE3}, {"auml", 0xE4},  {"aring", 0xE5},
-    {"aelig", 0xE6},  {"ccedil", 0xE7}, {"egrave", 0xE8}, {"eacute", 0xE9}, {"ecirc", 0xEA}, {"euml", 0xEB},
-    {"igrave", 0xEC}, {"iacute", 0xED}, {"icirc", 0xEE},  {"iuml", 0xEF},   {"ntilde", 0xF1}, {"ograve", 0xF2},
-    {"oacute", 0xF3}, {"ocirc", 0xF4},  {"otilde", 0xF5}, {"ouml", 0xF6},   {"oslash", 0xF8}, {"ugrave", 0xF9},
-    {"uacute", 0xFA}, {"ucirc", 0xFB},  {"uuml", 0xFC},   {"yacute", 0xFD}, {"yuml", 0xFF},
+    {"lsqb", 0x5B},     {"rsqb", 0x5D},     {"lbrack", 0x5B},  {"rbrack", 0x5D},   {"lpar", 0x28},
+    {"rpar", 0x29},     {"lcub", 0x7B},     {"rcub", 0x7D},    {"lbrace", 0x7B},   {"rbrace", 0x7D},
+    {"num", 0x23},      {"dollar", 0x24},   {"percnt", 0x25},  {"ast", 0x2A},      {"plus", 0x2B},
+    {"comma", 0x2C},    {"period", 0x2E},   {"colon", 0x3A},   {"semi", 0x3B},     {"equals", 0x3D},
+    {"quest", 0x3F},    {"excl", 0x21},     {"commat", 0x40},  {"sol", 0x2F},      {"bsol", 0x5C},
+    {"lowbar", 0x5F},   {"grave", 0x60},    {"verbar", 0x7C},  {"vert", 0x7C},     {"hyphen", 0x2D},
+    {"dash", 0x2D},     {"nbsp", 0xA0},     {"ensp", 0x2002},  {"emsp", 0x2003},   {"thinsp", 0x2009},
+    {"hairsp", 0x200A}, {"ndash", 0x2013},  {"mdash", 0x2014}, {"hellip", 0x2026}, {"lsquo", 0x2018},
+    {"rsquo", 0x2019},  {"sbquo", 0x201A},  {"ldquo", 0x201C}, {"rdquo", 0x201D},  {"bdquo", 0x201E},
+    {"laquo", 0xAB},    {"raquo", 0xBB},    {"bull", 0x2022},  {"middot", 0xB7},   {"copy", 0xA9},
+    {"reg", 0xAE},      {"trade", 0x2122},  {"deg", 0xB0},     {"plusmn", 0xB1},   {"times", 0xD7},
+    {"divide", 0xF7},   {"frac12", 0xBD},   {"frac14", 0xBC},  {"frac34", 0xBE},   {"pound", 0xA3},
+    {"euro", 0x20AC},   {"yen", 0xA5},      {"cent", 0xA2},    {"sect", 0xA7},     {"para", 0xB6},
+    {"dagger", 0x2020}, {"Dagger", 0x2021}, {"prime", 0x2032}, {"Prime", 0x2033},  {"micro", 0xB5},
+    {"sup1", 0xB9},     {"sup2", 0xB2},     {"sup3", 0xB3},    {"ordf", 0xAA},     {"ordm", 0xBA},
+    {"iexcl", 0xA1},    {"iquest", 0xBF},   {"minus", 0x2212}, {"ne", 0x2260},     {"le", 0x2264},
+    {"ge", 0x2265},     {"larr", 0x2190},   {"rarr", 0x2192},  {"uarr", 0x2191},   {"darr", 0x2193},
+    {"shy", 0},         {"zwj", 0},         {"zwnj", 0},       {"lrm", 0},         {"rlm", 0},
+    {"Agrave", 0xC0},   {"Aacute", 0xC1},   {"Acirc", 0xC2},   {"Atilde", 0xC3},   {"Auml", 0xC4},
+    {"Aring", 0xC5},    {"AElig", 0xC6},    {"Ccedil", 0xC7},  {"Egrave", 0xC8},   {"Eacute", 0xC9},
+    {"Ecirc", 0xCA},    {"Euml", 0xCB},     {"Igrave", 0xCC},  {"Iacute", 0xCD},   {"Icirc", 0xCE},
+    {"Iuml", 0xCF},     {"Ntilde", 0xD1},   {"Ograve", 0xD2},  {"Oacute", 0xD3},   {"Ocirc", 0xD4},
+    {"Otilde", 0xD5},   {"Ouml", 0xD6},     {"Oslash", 0xD8},  {"Ugrave", 0xD9},   {"Uacute", 0xDA},
+    {"Ucirc", 0xDB},    {"Uuml", 0xDC},     {"Yacute", 0xDD},  {"szlig", 0xDF},    {"agrave", 0xE0},
+    {"aacute", 0xE1},   {"acirc", 0xE2},    {"atilde", 0xE3},  {"auml", 0xE4},     {"aring", 0xE5},
+    {"aelig", 0xE6},    {"ccedil", 0xE7},   {"egrave", 0xE8},  {"eacute", 0xE9},   {"ecirc", 0xEA},
+    {"euml", 0xEB},     {"igrave", 0xEC},   {"iacute", 0xED},  {"icirc", 0xEE},    {"iuml", 0xEF},
+    {"ntilde", 0xF1},   {"ograve", 0xF2},   {"oacute", 0xF3},  {"ocirc", 0xF4},    {"otilde", 0xF5},
+    {"ouml", 0xF6},     {"oslash", 0xF8},   {"ugrave", 0xF9},  {"uacute", 0xFA},   {"ucirc", 0xFB},
+    {"uuml", 0xFC},     {"yacute", 0xFD},   {"yuml", 0xFF},
 };
 
 // An entity at s[i] ('&'): the XML ones and numeric references are decoded; named HTML ones come from the table;
@@ -545,8 +551,8 @@ bool isUnsupportedCodepoint(const uint32_t cp) {
          (cp >= 0x2460 && cp <= 0x27BF) ||  // enclosed characters, boxes, shapes, dingbats
          (cp >= 0x2900 && cp <= 0x2BFF) ||  // more arrows and symbols
          (cp >= 0x2DE0 && cp <= 0x2DFF) || (cp >= 0xA640 && cp <= 0xA69F) ||  // Cyrillic extended
-         (cp >= 0xE000 && cp <= 0xF8FF) ||  // private use
-         (cp >= 0xFFF0 && cp <= 0xFFFF) ||  // specials
+         (cp >= 0xE000 && cp <= 0xF8FF) ||                                    // private use
+         (cp >= 0xFFF0 && cp <= 0xFFFF) ||                                    // specials
          (cp >= 0x10000 && cp <= 0x1FFFF);  // emoji, maths alphanumerics, historic scripts
 }
 
@@ -593,15 +599,65 @@ std::string stripUnsupportedGlyphs(const std::string& s) {
 
 // ---- headings ----
 bool isKnownHeading(const std::string& low) {
-  static constexpr const char* NAMES[] = {
-      "noun", "proper noun", "proper name", "verb", "adjective", "adverb", "pronoun", "preposition",
-      "conjunction", "interjection", "determiner", "article", "numeral", "particle", "prefix", "suffix",
-      "infix", "circumfix", "affix", "phrase", "proverb", "idiom", "initialism", "abbreviation", "acronym",
-      "contraction", "symbol", "letter", "character", "number", "classifier", "postposition", "participle",
-      "root", "combining form", "verb phrase", "noun phrase", "prepositional phrase", "alternative forms",
-      "alternative form", "alternative spellings", "derived terms", "related terms", "synonyms", "antonyms",
-      "hypernyms", "hyponyms", "etymology", "pronunciation", "usage notes", "usage note", "translations",
-      "descendants", "anagrams", "references", "further reading", "see also", "collocations", "statistics"};
+  static constexpr const char* NAMES[] = {"noun",
+                                          "proper noun",
+                                          "proper name",
+                                          "verb",
+                                          "adjective",
+                                          "adverb",
+                                          "pronoun",
+                                          "preposition",
+                                          "conjunction",
+                                          "interjection",
+                                          "determiner",
+                                          "article",
+                                          "numeral",
+                                          "particle",
+                                          "prefix",
+                                          "suffix",
+                                          "infix",
+                                          "circumfix",
+                                          "affix",
+                                          "phrase",
+                                          "proverb",
+                                          "idiom",
+                                          "initialism",
+                                          "abbreviation",
+                                          "acronym",
+                                          "contraction",
+                                          "symbol",
+                                          "letter",
+                                          "character",
+                                          "number",
+                                          "classifier",
+                                          "postposition",
+                                          "participle",
+                                          "root",
+                                          "combining form",
+                                          "verb phrase",
+                                          "noun phrase",
+                                          "prepositional phrase",
+                                          "alternative forms",
+                                          "alternative form",
+                                          "alternative spellings",
+                                          "derived terms",
+                                          "related terms",
+                                          "synonyms",
+                                          "antonyms",
+                                          "hypernyms",
+                                          "hyponyms",
+                                          "etymology",
+                                          "pronunciation",
+                                          "usage notes",
+                                          "usage note",
+                                          "translations",
+                                          "descendants",
+                                          "anagrams",
+                                          "references",
+                                          "further reading",
+                                          "see also",
+                                          "collocations",
+                                          "statistics"};
   return std::any_of(std::begin(NAMES), std::end(NAMES), [&low](const char* n) { return low == n; });
 }
 
@@ -1011,8 +1067,8 @@ std::string leadingBracketMask(const std::string& text) {
 std::string romanLabel(const std::string& raw) {
   std::string t = trimmed(raw);
   if (!t.empty() && (t.back() == '.' || t.back() == ')')) t.pop_back();
-  static constexpr const char* NUMERALS[] = {"I",  "II",  "III", "IV",  "V",   "VI",  "VII", "VIII",
-                                             "IX", "X",   "XI",  "XII", "XIII", "XIV", "XV"};
+  static constexpr const char* NUMERALS[] = {"I",  "II", "III", "IV",  "V",    "VI",  "VII", "VIII",
+                                             "IX", "X",  "XI",  "XII", "XIII", "XIV", "XV"};
   for (const char* num : NUMERALS) {
     if (t == num) return t;
   }
@@ -1098,15 +1154,16 @@ bool looksLikeCambridgeHeader(const std::string& text) {
   if (text.size() > 220) return false;
   const std::string t = collapseSpaces(text);
   static constexpr const char* MARKS[] = {"UK [", "US [", "UK /", "US /", "UK[", "US["};
-  return std::any_of(std::begin(MARKS), std::end(MARKS), [&t](const char* m) { return t.find(m) != std::string::npos; });
+  return std::any_of(std::begin(MARKS), std::end(MARKS),
+                     [&t](const char* m) { return t.find(m) != std::string::npos; });
 }
 
 // The part of speech named in that line ("Noun", "Adjective", "Modal verb"), outside the brackets; empty if none.
 // "adjective before noun" and "phrasal verb" are notes, not the part of speech.
 std::string leadingPartOfSpeech(const std::string& text, const std::string& headword) {
-  static constexpr const char* POS[] = {"noun",        "verb",       "adjective", "adverb",   "pronoun",
-                                        "preposition", "conjunction", "determiner", "exclamation", "interjection",
-                                        "number",      "prefix",     "suffix",    "abbreviation", "symbol"};
+  static constexpr const char* POS[] = {"noun",        "verb",        "adjective",  "adverb",       "pronoun",
+                                        "preposition", "conjunction", "determiner", "exclamation",  "interjection",
+                                        "number",      "prefix",      "suffix",     "abbreviation", "symbol"};
   std::string t = collapseSpaces(text);
   const std::string hw = lowerAscii(collapseSpaces(headword));
   if (!hw.empty() && lowerAscii(t).compare(0, hw.size(), hw) == 0) t = t.substr(hw.size());
@@ -1141,9 +1198,9 @@ std::string leadingPartOfSpeech(const std::string& text, const std::string& head
 // ---- Cambridge sections ----
 // Blocks of word patterns: bold phrases inside them are entries, not senses.
 bool isCambridgeBlockLabel(const std::string& low) {
-  return low == "collocations" || low == "idioms" || low == "idiom" || low == "phrasal verbs" || low == "phrasal verb" ||
-         low == "proverb" || low == "proverbs" || low == "common errors" ||
-         low == "phrases" || low == "phrase" || low == "word family" || low == "language note";
+  return low == "collocations" || low == "idioms" || low == "idiom" || low == "phrasal verbs" ||
+         low == "phrasal verb" || low == "proverb" || low == "proverbs" || low == "common errors" || low == "phrases" ||
+         low == "phrase" || low == "word family" || low == "language note";
 }
 
 // Headings that are not senses: they are never numbered.
@@ -1233,7 +1290,6 @@ void DictionaryDefinitionActivity::buildRows() {
   rows_.clear();
   items_.clear();
   pendingNote_.clear();
-  guideNumber_ = 0;
   inCollocations_ = false;
   pendingSense_ = 0;
 
@@ -1246,10 +1302,10 @@ void DictionaryDefinitionActivity::buildRows() {
   wordWebStyle_ = htmlDefinition && (definition.find("bword://") != std::string::npos ||
                                      definition.find("COLOR:GRAY") != std::string::npos);
 
-  const bool xdxf = !htmlDefinition && (definition.find("<k>") != std::string::npos ||
-                                        definition.find("<dtrn>") != std::string::npos ||
-                                        definition.find("<ex>") != std::string::npos ||
-                                        definition.find("<blockquote>") != std::string::npos);
+  const bool xdxf =
+      !htmlDefinition &&
+      (definition.find("<k>") != std::string::npos || definition.find("<dtrn>") != std::string::npos ||
+       definition.find("<ex>") != std::string::npos || definition.find("<blockquote>") != std::string::npos);
   if (xdxf) {
     rowsFromXdxf(definition);
   } else {
@@ -1273,7 +1329,6 @@ void DictionaryDefinitionActivity::buildRows() {
     rowsFromPlainText(htmlToPlainText(normalizeEntities(definition)));
   }
 
-
   pruneEmptySections();
   numberSenseHeadings();
 
@@ -1281,9 +1336,9 @@ void DictionaryDefinitionActivity::buildRows() {
   // last screen simply ends early, with no row repeated.
   if (!rows_.empty()) {
     const int cap = pageRowsEstimate();
-    while (static_cast<int>(rows_.size()) % cap != 0) rows_.push_back({std::string(), std::string(), false, false, false, 0, false, false});
+    while (static_cast<int>(rows_.size()) % cap != 0)
+      rows_.push_back({std::string(), std::string(), false, false, false, 0, false, false});
   }
-
 
   items_.reserve(rows_.size());
   for (size_t i = 0; i < rows_.size(); ++i) {
@@ -1330,9 +1385,8 @@ void DictionaryDefinitionActivity::rowsFromPages(const std::vector<std::unique_p
         allBold = allBold && bold;
         allItalic = allItalic && italic;
         if (w > 0) {
-          const int previousEnd =
-              block->wordXpos(w - 1) +
-              renderer.getTextAdvanceX(fontId, block->wordText(w - 1), block->wordStyle(w - 1));
+          const int previousEnd = block->wordXpos(w - 1) +
+                                  renderer.getTextAdvanceX(fontId, block->wordText(w - 1), block->wordStyle(w - 1));
           if (block->wordXpos(w) - previousEnd >= space / 2) text += ' ';
         }
         text += block->wordText(w);
@@ -1388,7 +1442,7 @@ void DictionaryDefinitionActivity::rowsFromXdxf(const std::string& src) {
   bool curHasKref = false;      // the paragraph holds a linked phrase
   bool curOutsideKref = false;  // ... and some text outside the link
   int krefDepth = 0;
-  bool inPhrases = false;     // the "Phrases" heading was already written for this run of lines
+  bool inPhrases = false;  // the "Phrases" heading was already written for this run of lines
   int boldDepth = 0;
   int italicDepth = 0;
   int skipDepth = 0;
@@ -1754,9 +1808,10 @@ void DictionaryDefinitionActivity::addParagraph(const std::string& raw, bool hea
     return;
   }
   pendingSense_ = 0;
-  if (cambridgeStyle_ && kind == 3 && !heading) inCollocations_ = false;  // a new numbered sense ends a Collocations block
-  if (text.empty() || !hasLetterOrDigit(text)) return;  // a lone "1." or "-"
-  if (kind == 1 && cambridgeStyle_) italic = true;  // a round bullet marks an example (Cambridge only)
+  if (cambridgeStyle_ && kind == 3 && !heading)
+    inCollocations_ = false;                             // a new numbered sense ends a Collocations block
+  if (text.empty() || !hasLetterOrDigit(text)) return;   // a lone "1." or "-"
+  if (kind == 1 && cambridgeStyle_) italic = true;       // a round bullet marks an example (Cambridge only)
   if (lowerAscii(text) == lowerAscii(headword)) return;  // the word is already in the header
 
   // A label followed by text: "Thesaurus+: ...", "Noun: romance", "See also: ..."
@@ -1770,8 +1825,8 @@ void DictionaryDefinitionActivity::addParagraph(const std::string& raw, bool hea
       if (!rest.empty()) addParagraph(rest, false, false);
       return;
     }
-    if (isTruePos(head) && (heading || rest.empty() || rest.find(' ') == std::string::npos ||
-                            lowerAscii(rest) == lowerAscii(headword))) {
+    if (isTruePos(head) &&
+        (heading || rest.empty() || rest.find(' ') == std::string::npos || lowerAscii(rest) == lowerAscii(headword))) {
       text = capitalizeWords(lowerAscii(head));
       heading = true;
     } else if (!heading && isSectionLabel(lowHead)) {
@@ -1830,7 +1885,6 @@ void DictionaryDefinitionActivity::addParagraph(const std::string& raw, bool hea
     const std::string low = lowerAscii(text);
     if (cambridgeStyle_ && isPosPhrase(low)) {  // "verb transitive": a part-of-speech note, bold and one step in
       pendingNote_.clear();
-      guideNumber_ = 0;
       inCollocations_ = false;
       wrapInto(upperFirst(text), std::string(), true, false, kSubIndent, true);
       return;
@@ -1865,7 +1919,8 @@ void DictionaryDefinitionActivity::addParagraph(const std::string& raw, bool hea
 // Greedy word wrap at an exact pixel width. The first line of an entry is narrower (it is indented); every row
 // of a paragraph except the last is justified. The bold mask is cut together with the text.
 void DictionaryDefinitionActivity::wrapInto(const std::string& text, const std::string& mask, const bool bold,
-                                            const bool italic, const int indentPx, const bool leader, const int numKind) {
+                                            const bool italic, const int indentPx, const bool leader,
+                                            const int numKind) {
   const int fullWidth = std::max(80, labelWidthPx() - kWrapSafety);
   const int firstWidth = indentPx > 0 ? std::max(80, fullWidth - indentPx) : fullWidth;
 
@@ -1946,8 +2001,8 @@ void DictionaryDefinitionActivity::pruneEmptySections() {
       if (!isHead(k)) continue;
       size_t next = k + 1;
       while (next < rows_.size() && rows_[next].cont) ++next;
-      const bool empty = next >= rows_.size() ||
-                         (isHead(next) && headingLevel(rows_[next].text) <= headingLevel(rows_[k].text));
+      const bool empty =
+          next >= rows_.size() || (isHead(next) && headingLevel(rows_[next].text) <= headingLevel(rows_[k].text));
       if (empty) {
         rows_.erase(rows_.begin() + static_cast<std::ptrdiff_t>(k), rows_.begin() + static_cast<std::ptrdiff_t>(next));
         again = true;
@@ -2028,6 +2083,7 @@ void DictionaryDefinitionActivity::navigateButtons() {
 }
 
 void DictionaryDefinitionActivity::drawFooter() {
-  const auto labels = mappedInput.mapLabels(tr(STR_BACK), "", canScrollUp() ? "Prev" : "", canScrollDown() ? "Next" : "");
+  const auto labels =
+      mappedInput.mapLabels(tr(STR_BACK), "", canScrollUp() ? "Prev" : "", canScrollDown() ? "Next" : "");
   GUI.drawButtonHints(renderer, labels.btn1, labels.btn2, labels.btn3, labels.btn4);
 }
