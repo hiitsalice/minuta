@@ -1821,7 +1821,7 @@ void EpubReaderActivity::renderStatusBar() const {
       for (auto& entry : chapterProgressAnchors) {
         entry.page = section->findAnchor(entry.anchor);
       }
-      chapterProgressCacheResolved = !sectionBuilding;
+      chapterProgressCacheResolved = !sectionBuilding && !section->isPartial();
     }
 
     int chapterStart = -1;
@@ -1855,7 +1855,7 @@ void EpubReaderActivity::renderStatusBar() const {
   }
 
   GUI.drawStatusBar(renderer, bookProgress, shownPage, shownCount, title, 0, textYOffset, true, currentPageBookmarked,
-                    section ? section->isBuilding() : false);
+                    section && (section->isBuilding() || section->isPartial()));
 
   if (automaticPageTurnActive) {
     int orientedMarginTop, orientedMarginRight, orientedMarginBottom, orientedMarginLeft;
