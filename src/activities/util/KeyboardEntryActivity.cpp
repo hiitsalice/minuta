@@ -572,7 +572,6 @@ void KeyboardEntryActivity::render(RenderLock&&) {
 
   GUI.drawHeader(renderer, Rect{0, metrics.topPadding - 6, pageWidth, metrics.headerHeight}, title.c_str());
 
-  constexpr int kHintOffsetY = 0;
   const int lineHeight = renderer.getLineHeight(UI_10_FONT_ID);
   // Keep the input text and its underline together, 10px below the original position.
   const int inputStartY = metrics.topPadding - 6 + metrics.headerHeight + metrics.verticalSpacing +
@@ -769,7 +768,7 @@ void KeyboardEntryActivity::render(RenderLock&&) {
   constexpr int tipGap = 9;
   constexpr int tipsOffset = 12;
 
-  auto drawTip = [&](const char* tip, int y) { renderer.drawCenteredText(UI_10_FONT_ID, y + kHintOffsetY, tip, true); };
+  auto drawTip = [&](const char* tip, int y) { renderer.drawCenteredText(UI_10_FONT_ID, y, tip, true); };
 
   /*
    * The bottom Tips area has a fixed top position.
@@ -986,7 +985,6 @@ void KeyboardEntryActivity::render(RenderLock&&) {
         key.kind = fui::KeyKind::Normal;
         key.label = "Del";
         key.output = nullptr;
-        key.alt = nullptr;
       }
     }
     displayRows[row] = {displayKeys[row], sourceRow.count, sourceRow.insetUnits};
