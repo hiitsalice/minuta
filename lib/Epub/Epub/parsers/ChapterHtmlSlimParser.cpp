@@ -174,83 +174,6 @@ bool isInternalEpubLink(const char* href) {
   return true;
 }
 
-// True when `value` (a space-separated attribute) contains one of the given words.
-static bool attributeHasAny(const char* value, const char* const* words, const size_t count) {
-  if (!value) return false;
-  for (size_t i = 0; i < count; ++i) {
-    if (strstr(value, words[i]) != nullptr) return true;
-  }
-  return false;
-}
-
-// Elements whose text is never treated as a section numeral: list items, table cells, quotes, notes,
-// links (contents entries, note references), superscripts, and anything the book marks as a page
-// break, note or contents entry.
-static bool isNumeralExcludedElement(const char* name, const XML_Char** atts) {
-  static const char* const kNames[] = {"ul", "ol", "li",     "dl",         "dt",    "dd",  "blockquote", "pre", "table",
-                                       "td", "th", "figure", "figcaption", "aside", "nav", "sup",        "sub"};
-  for (const char* excluded : kNames) {
-    if (strcasecmp(name, excluded) == 0) return true;
-  }
-  if (strcasecmp(name, "a") == 0 && getAttribute(atts, "href") != nullptr) return true;
-
-  static const char* const kTypes[] = {"pagebreak", "noteref", "footnote", "endnote", "rearnote", "toc"};
-  static const char* const kRoles[] = {"doc-pagebreak", "doc-noteref", "doc-footnote", "doc-endnote", "doc-toc"};
-  return attributeHasAny(getAttribute(atts, "epub:type"), kTypes, sizeof(kTypes) / sizeof(kTypes[0])) ||
-         attributeHasAny(getAttribute(atts, "role"), kRoles, sizeof(kRoles) / sizeof(kRoles[0]));
-}
-
-// Returns 1..39 when `word` is exactly a roman numeral (optional trailing period), else 0.
-// `ambiguous` is set for numerals that could also be a letter or kisses: I, V, X, XX, XXX.
-static int sectionNumeralValue(const std::string& word, bool& ambiguous) {
-  // Section numerals sometimes carry a no-break space or similar next to them; ignore those.
-  const auto spaceWidthAt = [&word](const size_t i, const size_t limit) -> size_t {
-    const auto c0 = static_cast<unsigned char>(word[i]);
-    if (c0 == ' ') return 1;
-    if (c0 == 0xC2 && i + 1 < limit && static_cast<unsigned char>(word[i + 1]) == 0xA0) return 2;  // no-break space
-    if (c0 == 0xE2 && i + 2 < limit && static_cast<unsigned char>(word[i + 1]) == 0x80) {
-      const auto c2 = static_cast<unsigned char>(word[i + 2]);
-      if (c2 == 0x8B || c2 == 0x89 || c2 == 0xAF || c2 == 0x82 || c2 == 0x83) return 3;  // zero-width/thin/en/em
-    }
-    return 0;
-  };
-  size_t begin = 0;
-  size_t end = word.size();
-  while (begin < end) {
-    const size_t width = spaceWidthAt(begin, end);
-    if (width == 0) break;
-    begin += width;
-  }
-  while (end > begin) {
-    if (word[end - 1] == ' ') {
-      --end;
-    } else if (end - begin >= 2 && spaceWidthAt(end - 2, end) == 2) {
-      end -= 2;
-    } else if (end - begin >= 3 && spaceWidthAt(end - 3, end) == 3) {
-      end -= 3;
-    } else {
-      break;
-    }
-  }
-  if (end > begin && word[end - 1] == '.') --end;
-  const size_t len = end - begin;
-  if (len == 0 || len > 10) return 0;
-  static const char* const kOnes[10] = {"", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX"};
-  static const char* const kTens[10] = {"", "X", "XX", "XXX", "XL", "L", "LX", "LXX", "LXXX", "XC"};
-  for (int n = 1; n <= 199; ++n) {
-    char canonical[12];
-    size_t pos = 0;
-    if (n >= 100) canonical[pos++] = 'C';
-    for (const char* tens = kTens[(n / 10) % 10]; *tens != '\0'; ++tens) canonical[pos++] = *tens;
-    for (const char* ones = kOnes[n % 10]; *ones != '\0'; ++ones) canonical[pos++] = *ones;
-    if (pos == len && word.compare(begin, len, canonical, pos) == 0) {
-      ambiguous = (len == 1) || (n % 10 == 0);
-      return n;
-    }
-  }
-  return 0;
-}
-
 bool isHeaderOrBlock(const char* name) {
   return matches(name, HEADER_TAGS, std::size(HEADER_TAGS)) || matches(name, BLOCK_TAGS, std::size(BLOCK_TAGS));
 }
@@ -469,9 +392,6 @@ void ChapterHtmlSlimParser::flushPartWordBuffer() {
     fallbackTableRowToStacked();
   }
 
-  if (numeralExcludedDepth > 0) {
-    currentBlockInExcluded = true;
-  }
   currentTextBlock->addWord(partWordBuffer, fontStyle, false, nextWordContinues, partWordVisibleOffset);
   if (insideTableCell && !tableRowStacked) {
     tableCellTextBytes += wordBytes;
@@ -538,7 +458,6 @@ void ChapterHtmlSlimParser::startNewTextBlock(const BlockStyle& blockStyle) {
   currentTextBlock.reset(new ParsedText(extraParagraphSpacing, hyphenationEnabled, focusReadingEnabled, incoming));
   wordsExtractedInBlock = 0;
   listItemBulletOnly = false;
-  currentBlockInExcluded = false;
 }
 
 void ChapterHtmlSlimParser::emitHorizontalRule(const BlockStyle& blockStyle) {
@@ -796,11 +715,6 @@ void ChapterHtmlSlimParser::finishTableRow() {
 
 void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char* name, const XML_Char** atts) {
   auto* self = static_cast<ChapterHtmlSlimParser*>(userData);
-  const bool numeralExcluded = isNumeralExcludedElement(name, atts);
-  self->numeralExcludeStack.push_back(numeralExcluded);
-  if (numeralExcluded) {
-    self->numeralExcludedDepth++;
-  }
   if (strcasecmp(name, "body") == 0) {
     // Case-insensitive to match ParagraphStreamer's tag matching (ProgressMapper). A case
     // mismatch here would leave visibleTextOffset at 0 for the whole section, so every page
@@ -1513,12 +1427,7 @@ void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char*
       self->footnoteLinkTextReplaced = false;
       self->footnoteLinkInferred = !self->footnoteLinkIsNoteref && !self->footnoteLinkIsBacklink && self->insideSup;
       if (self->footnoteLinkInferred) {
-        const bool atBlockStart =
-            self->partWordBufferIndex == 0 &&
-            (self->wordsExtractedInBlock +
-             (self->currentTextBlock ? static_cast<int>(self->currentTextBlock->size()) : 0)) == 0;
-        self->footnoteLinkIsBacklink =
-            self->insideEndnoteEntry || (atBlockStart && isEndnoteListMarkerText(self->currentFootnote.number));
+        self->footnoteLinkIsBacklink = self->insideEndnoteEntry;
       }
       self->footnoteLinkStartWordIndex =
           self->wordsExtractedInBlock +
@@ -1570,7 +1479,9 @@ void XMLCALL ChapterHtmlSlimParser::startElement(void* userData, const XML_Char*
     self->currentCssStyle = cssStyle;
     auto headerBlockStyle = BlockStyle::fromCssStyle(cssStyle, emSize, CssTextAlign::Center, self->viewportWidth);
     headerBlockStyle.textAlignDefined = true;
-    // Headings are always centred, whatever the book's own CSS says.
+    if (self->embeddedStyle && cssStyle.hasTextAlign()) {
+      headerBlockStyle.alignment = cssStyle.textAlign;
+    }
     const auto accumulated =
         self->blockStyleStack.back().getCombinedBlockStyle(headerBlockStyle, BlockStyle::CombineAxis::Horizontal);
     self->blockStyleStack.push_back(accumulated);
@@ -2134,19 +2045,6 @@ void XMLCALL ChapterHtmlSlimParser::defaultHandlerExpand(void* userData, const X
 
 void XMLCALL ChapterHtmlSlimParser::endElement(void* userData, const XML_Char* name) {
   auto* self = static_cast<ChapterHtmlSlimParser*>(userData);
-  if (!self->numeralExcludeStack.empty()) {
-    if (self->numeralExcludeStack.back()) {
-      // Text still waiting in the word buffer is flushed further down, after this element is left,
-      // so mark the block now (e.g. the "II" of <a href>II</a>).
-      if (self->partWordBufferIndex > 0) {
-        self->currentBlockInExcluded = true;
-      }
-      if (self->numeralExcludedDepth > 0) {
-        self->numeralExcludedDepth--;
-      }
-    }
-    self->numeralExcludeStack.pop_back();
-  }
   if (self->nonVisibleTextDepth > 0) {
     self->nonVisibleTextDepth--;
   }
@@ -2609,274 +2507,11 @@ void ChapterHtmlSlimParser::addLineToPage(std::shared_ptr<TextBlock> line, const
   currentPageNextY += lineHeight;
 }
 
-// A finished block that holds only a roman numeral (I, II, III ...) is a section number: show it bold and
-// centred, whatever the book's own styling is. Kept deliberately narrow so lone letters in prose
-// (a lone "I", an "X" kiss, spelled-out letters, list items, table cells) are left alone:
-//  - the block is a single, non-italic word outside lists, tables, quotes and similar containers;
-//  - clear numerals (II, III, IV, VI ...) always qualify;
-//  - ambiguous ones (I, V, X, XX, XXX) qualify only at the start of the chapter file, or when they
-//    continue the sequence of the previous section numeral (V right after IV).
-void ChapterHtmlSlimParser::applySectionNumeralStyle() {
-  constexpr size_t MAX_WORDS_BEFORE_FIRST_NUMERAL = 15;  // chapter number and title come first
-  constexpr size_t MAX_CHAPTER_TITLE_WORDS = 15;
-  const size_t blockWords = currentTextBlock->size();
-
-  // Bold and centred, whatever the book's own styling is.
-  const auto styleBoldCentred = [this, blockWords]() {
-    for (size_t i = 0; i < blockWords; ++i) {
-      currentTextBlock->addWordStyle(i, EpdFontFamily::BOLD);
-    }
-    BlockStyle& style = currentTextBlock->getBlockStyle();
-    style.alignment = CssTextAlign::Center;
-    style.textAlignDefined = true;
-    style.textIndent = 0;
-    style.textIndentDefined = true;
-    // Centre on the page: keep only the smaller of the two side insets on both sides.
-    const int16_t inset = std::min(style.leftInset(), style.rightInset());
-    style.marginLeft = inset;
-    style.marginRight = inset;
-    style.paddingLeft = 0;
-    style.paddingRight = 0;
-  };
-
-  // One part of a spelled-out or digit number: "five", "twenty", "21", "first" ...
-  const auto isNumberPart = [](const std::string& p) {
-    if (p.empty()) return false;
-    static const char* const NUMBER_WORDS[] = {
-        "zero",      "one",        "two",        "three",     "four",      "five",        "six",        "seven",
-        "eight",     "nine",       "ten",        "eleven",    "twelve",    "thirteen",    "fourteen",   "fifteen",
-        "sixteen",   "seventeen",  "eighteen",   "nineteen",  "twenty",    "thirty",      "forty",      "fifty",
-        "sixty",     "seventy",    "eighty",     "ninety",    "hundred",   "first",       "second",     "third",
-        "fourth",    "fifth",      "sixth",      "seventh",   "eighth",    "ninth",       "tenth",      "eleventh",
-        "twelfth",   "thirteenth", "fourteenth", "fifteenth", "sixteenth", "seventeenth", "eighteenth", "nineteenth",
-        "twentieth", "thirtieth",  "fortieth",   "fiftieth",  "sixtieth",  "seventieth",  "eightieth",  "ninetieth",
-        "hundredth", "thousand"};
-    for (const char* n : NUMBER_WORDS) {
-      if (p == n) return true;
-    }
-    if (p.size() > 4) return false;
-    for (const char c : p) {
-      if (c < '0' || c > '9') return false;
-    }
-    return true;
-  };
-
-  // A token that is a chapter number: five, Twenty-One, 12, IV ...
-  const auto isNumberToken = [this, &isNumberPart](const std::string& raw) {
-    std::string lower;
-    std::string upper;
-    bool allUpper = true;
-    for (const char c : raw) {
-      if (c >= 'A' && c <= 'Z') {
-        lower += static_cast<char>(c - 'A' + 'a');
-        upper += c;
-      } else if ((c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-') {
-        lower += c;
-        allUpper = false;
-      } else if (c == '.' || c == ',' || c == ':' || c == ';') {
-        continue;
-      } else {
-        return false;
-      }
-    }
-    if (lower.empty()) return false;
-    bool allParts = true;
-    size_t pos = 0;
-    while (pos <= lower.size()) {
-      size_t dash = lower.find('-', pos);
-      if (dash == std::string::npos) dash = lower.size();
-      if (!isNumberPart(lower.substr(pos, dash - pos))) {
-        allParts = false;
-        break;
-      }
-      pos = dash + 1;
-    }
-    if (allParts) return true;
-    if (allUpper && !upper.empty()) {
-      bool ambiguous = false;
-      return sectionNumeralValue(upper, ambiguous) > 0;
-    }
-    return false;
-  };
-
-  const auto isLabelToken = [](const std::string& raw) {
-    std::string t;
-    for (const char c : raw) {
-      if (c >= 'A' && c <= 'Z') {
-        t += static_cast<char>(c - 'A' + 'a');
-      } else if (c >= 'a' && c <= 'z') {
-        t += c;
-      } else if (c != '.') {
-        return false;
-      }
-    }
-    return t == "chapter" || t == "number" || t == "no" || t == "part" || t == "book" || t == "and";
-  };
-
-  // The block holds only a chapter number, optionally with a label ("Chapter", "Number", "No.").
-  const auto looksLikeChapterNumber = [this, blockWords, &isNumberToken, &isLabelToken]() {
-    if (blockWords == 0 || blockWords > 4) return false;
-    bool sawNumber = false;
-    for (size_t i = 0; i < blockWords; ++i) {
-      const std::string word = currentTextBlock->getWordAt(i);
-      if (word.find_first_not_of(' ') == std::string::npos) continue;
-      if (isNumberToken(word)) {
-        sawNumber = true;
-      } else if (!isLabelToken(word)) {
-        return false;
-      }
-    }
-    return sawNumber;
-  };
-
-  // A short block that reads like a title, not like a sentence of the story.
-  const auto looksLikeTitle = [this, blockWords]() {
-    if (blockWords == 0 || blockWords > MAX_CHAPTER_TITLE_WORDS) return false;
-    std::string first;
-    std::string last;
-    for (size_t i = 0; i < blockWords; ++i) {
-      const std::string word = currentTextBlock->getWordAt(i);
-      if (word.find_first_not_of(' ') == std::string::npos) continue;
-      if (first.empty()) first = word;
-      last = word;
-    }
-    if (first.empty()) return false;
-    if (first[0] == '"') return false;
-    if (first.size() >= 2 && static_cast<unsigned char>(first[0]) == 0xE2 &&
-        static_cast<unsigned char>(first[1]) == 0x80) {
-      return false;  // starts with a curly quote or dash: dialogue
-    }
-    const char end = last.back();
-    return end != '.' && end != ',';
-  };
-
-  // Named sections that open a file: Prologue, Foreword, Epilogue ...
-  const auto looksLikeNamedSection = [this, blockWords]() {
-    if (blockWords == 0 || blockWords > 4) return false;
-    std::string text;
-    for (size_t i = 0; i < blockWords; ++i) {
-      const std::string word = currentTextBlock->getWordAt(i);
-      std::string letters;
-      for (const char c : word) {
-        if (c >= 'A' && c <= 'Z') {
-          letters += static_cast<char>(c - 'A' + 'a');
-        } else if (c >= 'a' && c <= 'z') {
-          letters += c;
-        }
-      }
-      if (letters.empty()) continue;
-      if (!text.empty()) text += ' ';
-      text += letters;
-    }
-    static const char* const NAMES[] = {
-        "foreword",           "prologue",         "epilogue",         "preface",
-        "introduction",       "afterword",        "prelude",          "interlude",
-        "postscript",         "conclusion",       "appendix",         "dedication",
-        "epigraph",           "acknowledgements", "acknowledgments",  "acknowledgement",
-        "authors note",       "authors notes",    "about the author", "note from the author",
-        "glossary",           "bibliography",     "copyright",        "copyright page",
-        "title page",         "also by",          "other works",      "praise for",
-        "about the publisher"};
-    for (const char* n : NAMES) {
-      if (text == n) return true;
-    }
-    return false;
-  };
-
-  // Centred only (no bold), for lines under a section name such as "by Giles Reilly, MD".
-  const auto styleCentred = [this]() {
-    BlockStyle& style = currentTextBlock->getBlockStyle();
-    style.alignment = CssTextAlign::Center;
-    style.textAlignDefined = true;
-    style.textIndent = 0;
-    style.textIndentDefined = true;
-    const int16_t inset = std::min(style.leftInset(), style.rightInset());
-    style.marginLeft = inset;
-    style.marginRight = inset;
-    style.paddingLeft = 0;
-    style.paddingRight = 0;
-  };
-
-  const auto startsWithBy = [this, blockWords]() {
-    for (size_t i = 0; i < blockWords; ++i) {
-      const std::string word = currentTextBlock->getWordAt(i);
-      if (word.find_first_not_of(' ') == std::string::npos) continue;
-      return word == "by" || word == "By" || word == "BY";
-    }
-    return false;
-  };
-
-  bool styled = false;  // styled as a roman section numeral below
-  // A block holding only a roman numeral (I, II, III ...) is a section number.
-  // Kept narrow so lone letters in prose are left alone (see the rules in the comment above).
-  size_t numeralIndex = blockWords;
-  bool singleWord = blockWords > 0 && blockWords <= 4;
-  for (size_t i = 0; singleWord && i < blockWords; ++i) {
-    if (currentTextBlock->getWordAt(i).find_first_not_of(' ') == std::string::npos) continue;
-    if (numeralIndex != blockWords) {
-      singleWord = false;
-    } else {
-      numeralIndex = i;
-    }
-  }
-  if (singleWord && numeralIndex < blockWords && !currentBlockInExcluded &&
-      (currentTextBlock->getWordStyleAt(numeralIndex) & EpdFontFamily::ITALIC) == 0) {
-    bool ambiguous = false;
-    const int value = sectionNumeralValue(currentTextBlock->getWordAt(numeralIndex), ambiguous);
-    if (value > 0) {
-      const bool startsChapter = value == 1 && wordsBeforeCurrentBlock <= MAX_WORDS_BEFORE_FIRST_NUMERAL;
-      const bool continuesSequence = lastSectionNumeral > 0 && value == lastSectionNumeral + 1;
-      if (!ambiguous || startsChapter || continuesSequence) {
-        styleBoldCentred();
-        lastSectionNumeral = value;
-        styled = true;
-      }
-    }
-  }
-
-  // Chapter number at the top of the chapter file, and the short title block right after it.
-  if (blockWords > 0) {
-    const bool atChapterStart = !chapterNumberSeen && wordsBeforeCurrentBlock <= MAX_WORDS_BEFORE_FIRST_NUMERAL;
-    bool isChapterNumber = styled && atChapterStart;
-    bool namedSection = false;
-    if (!styled && atChapterStart && (!currentBlockInExcluded || wordsBeforeCurrentBlock == 0)) {
-      if (looksLikeChapterNumber()) {
-        styleBoldCentred();
-        isChapterNumber = true;
-      } else if (looksLikeNamedSection()) {
-        styleBoldCentred();
-        namedSection = true;
-      }
-    }
-    const bool afterNamedSection = prevBlockWasNamedSection;
-    prevBlockWasNamedSection = false;
-    if (namedSection) {
-      chapterNumberSeen = true;
-      prevBlockWasChapterNumber = false;
-      prevBlockWasNamedSection = true;
-    } else if (isChapterNumber) {
-      chapterNumberSeen = true;
-      prevBlockWasChapterNumber = true;
-    } else {
-      if (prevBlockWasChapterNumber && !styled && looksLikeTitle()) {
-        styleBoldCentred();
-      } else if (!styled && looksLikeTitle() && startsWithBy() &&
-                 (afterNamedSection || wordsBeforeCurrentBlock <= 40)) {
-        styleCentred();
-      }
-      prevBlockWasChapterNumber = false;
-    }
-  }
-  wordsBeforeCurrentBlock += blockWords;
-}
-
 void ChapterHtmlSlimParser::makePages() {
   if (!currentTextBlock) {
     LOG_ERR("EHP", "!! No text block to make pages for !!");
     return;
   }
-
-  applySectionNumeralStyle();
 
   if (!currentPage) {
     currentPage.reset(new Page());
