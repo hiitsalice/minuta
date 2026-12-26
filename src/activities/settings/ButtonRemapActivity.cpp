@@ -183,7 +183,7 @@ void ButtonRemapActivity::render(RenderLock&&) {
   const auto& metrics = UITheme::getInstance().getMetrics();
   const auto pageWidth = renderer.getScreenWidth();
 
-  // Same header placement as the Customise Status Bar screen.
+  // Same header placement as the Customize Status Bar screen.
   GUI.drawHeader(renderer, Rect{0, metrics.topPadding - 6, pageWidth, metrics.headerHeight},
                  tr(STR_REMAP_FRONT_BUTTONS), nullptr, false, false);
 

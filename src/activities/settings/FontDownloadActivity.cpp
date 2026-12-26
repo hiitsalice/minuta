@@ -639,8 +639,6 @@ void FontDownloadActivity::buildScreen(UiScreen& screen) {
     props.subtitleText.font = fui::GfxRendererTarget::FONT_BODY;
   }
   props.subtitleGap = 6;  // air between the font name and its description (includes 1px lower shift)
-  const int16_t lineHeight = screen.target().lineHeight(fui::GfxRendererTarget::FONT_BODY);
-  (void)lineHeight;
   props.rowHeight = state_ == FAMILY_LIST ? static_cast<int16_t>(metrics.listWithSubtitleRowHeight + 2)
                                           : static_cast<int16_t>(metrics.listRowHeight);
   props.rowGap = 0;

@@ -39,7 +39,7 @@ constexpr Entry kReader[] = {
     {1, "Hold UP/PREV", nullptr},     {2, "To previous chapter", nullptr},
     {1, "Hold DOWN/NEXT", nullptr},   {2, "To next chapter", nullptr}};
 constexpr Entry kReaderMenu[] = {
-    {1, "Hold BACK", nullptr}, {2, "Delete book cache |", " No Prompt"}};
+    {1, "Hold BACK", nullptr}, {2, "Delete book cache |", " No prompt"}};
 constexpr Entry kHighlight[] = {{1, "Hold SELECT", nullptr}, {2, "Delete highlight |", " No prompt"}};
 constexpr Entry kDictionary[] = {{1, "Hold SELECT on word beside - or \xE2\x80\x93 or \xE2\x80\x94", nullptr},
                                  {2, "Select the compound expression", nullptr}};
