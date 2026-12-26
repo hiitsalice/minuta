@@ -21,9 +21,9 @@
 #include "CrossPointSettings.h"
 #include "CrossPointState.h"
 #include "DictionaryWordSelectActivity.h"
-#include "EpubReaderHighlightsActivity.h"
 #include "EpubReaderChapterSelectionActivity.h"
 #include "EpubReaderEndnotesActivity.h"
+#include "EpubReaderHighlightsActivity.h"
 #include "EpubReaderPercentSelectionActivity.h"
 #include "EpubReaderUtils.h"
 #include "HighlightWordSelectActivity.h"
@@ -47,6 +47,8 @@ namespace {
 bool xteinkClassPanel() { return gpio.isXteinkDevice(); }
 
 constexpr int PAGE_TURN_SECONDS[] = {1, 5, 10, 15, 20, 30, 60};
+// Thickness of the auto turn bar at the very top of the screen. The reader's top margin starts below it.
+constexpr int AUTO_TURN_BAR_HEIGHT = 14;
 // After the bar is full it stays on screen this long before the page turns.
 constexpr unsigned long AUTO_TURN_FULL_HOLD_MS = 500UL;
 constexpr size_t initialBookmarkCacheCapacity = 16;
@@ -309,7 +311,7 @@ void EpubReaderActivity::openDictionaryWordSelect() {
   int orientedMarginTop, orientedMarginRight, orientedMarginBottom, orientedMarginLeft;
   renderer.getOrientedViewableTRBL(&orientedMarginTop, &orientedMarginRight, &orientedMarginBottom,
                                    &orientedMarginLeft);
-  orientedMarginTop += SETTINGS.screenMargin;
+  orientedMarginTop += SETTINGS.screenMargin + AUTO_TURN_BAR_HEIGHT;
   orientedMarginLeft += SETTINGS.screenMargin;
 
   startActivityForResult(std::make_unique<DictionaryWordSelectActivity>(renderer, mappedInput, std::move(page),
@@ -336,7 +338,7 @@ void EpubReaderActivity::openHighlightWordSelect() {
   int orientedMarginTop, orientedMarginRight, orientedMarginBottom, orientedMarginLeft;
   renderer.getOrientedViewableTRBL(&orientedMarginTop, &orientedMarginRight, &orientedMarginBottom,
                                    &orientedMarginLeft);
-  orientedMarginTop += SETTINGS.screenMargin;
+  orientedMarginTop += SETTINGS.screenMargin + AUTO_TURN_BAR_HEIGHT;
   orientedMarginLeft += SETTINGS.screenMargin;
 
   startActivityForResult(
@@ -933,9 +935,8 @@ void EpubReaderActivity::toggleAutoPageTurn(const uint8_t selectedPageTurnOption
   pageTurnDuration = 1000UL * PAGE_TURN_SECONDS[selectedPageTurnOption];
   // 5s: five 1s parts; 60s: six 10s parts; everything else: 5s parts.
   const int turnSeconds = PAGE_TURN_SECONDS[selectedPageTurnOption];
-  const int partSeconds = turnSeconds == 5 ? 1 : (turnSeconds == 60 ? 10 : 5);
-  autoTurnPartMs = 1000UL * partSeconds;
-  autoTurnParts = turnSeconds / partSeconds;
+  autoTurnParts = turnSeconds == 60 ? 10 : 5;  // 60s: ten parts, everything else: five
+  autoTurnPartMs = 1000UL * turnSeconds / autoTurnParts;
   autoTurnDrawnParts = 0;
   automaticPageTurnActive = true;
 
@@ -1137,7 +1138,7 @@ void EpubReaderActivity::renderBook() {
   int orientedMarginTop, orientedMarginRight, orientedMarginBottom, orientedMarginLeft;
   renderer.getOrientedViewableTRBL(&orientedMarginTop, &orientedMarginRight, &orientedMarginBottom,
                                    &orientedMarginLeft);
-  orientedMarginTop += SETTINGS.screenMargin;
+  orientedMarginTop += SETTINGS.screenMargin + AUTO_TURN_BAR_HEIGHT;
   orientedMarginLeft += SETTINGS.screenMargin;
   orientedMarginRight += SETTINGS.screenMargin;
 
@@ -1862,7 +1863,7 @@ void EpubReaderActivity::renderStatusBar() const {
                                      &orientedMarginLeft);
 
     // Same height as the drawn largest reading progress bar.
-    const int barHeight = 14;  // auto turn bar thickness in px
+    const int barHeight = AUTO_TURN_BAR_HEIGHT;
 
     // Parts filled so far: one per autoTurnPartMs, all of them once the time is up.
     const int partsFilled = std::min(static_cast<int>((millis() - lastPageTurnTime) / autoTurnPartMs), autoTurnParts);
