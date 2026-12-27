@@ -23,7 +23,7 @@ Welcome to the **CrossPoint** firmware. This guide outlines the hardware control
     - [3.6 Menu](#36-menu)
       - [3.6.1 Hidden Features](#361-hidden-features)
       - [3.6.2 Files](#362-files)
-      - [3.6.3 Reading](#363-reading)
+      - [3.6.3 Home Theme](#363-home-theme)
       - [3.6.4 Controls](#364-controls)
       - [3.6.5 Display](#365-display)
       - [3.6.6 Network](#366-network)
@@ -324,7 +324,7 @@ CrossPoint renders text using the following Unicode character blocks, enabling s
 
 Press **Confirm** while reading to open the Reader Menu. From here you can access reading utilities and navigation options without leaving the book.
 
-The options are grouped into **Navigation**, **Tools** and **Appearance**, which open and close with **Confirm**. **Delete Book Cache** stands alone at the bottom in bold.
+The options are grouped into **Navigation**, **Tools** and **Appearance**, which open and close with **Confirm**. **Clear Book Cache** stands alone at the bottom in bold.
 
 **Navigation**
 
