@@ -933,9 +933,9 @@ void EpubReaderActivity::toggleAutoPageTurn(const uint8_t selectedPageTurnOption
 
   lastPageTurnTime = millis();
   pageTurnDuration = 1000UL * PAGE_TURN_SECONDS[selectedPageTurnOption];
-  // 5s: five 1s parts; 60s: six 10s parts; everything else: 5s parts.
+  // 60s: ten parts, everything else: five.
   const int turnSeconds = PAGE_TURN_SECONDS[selectedPageTurnOption];
-  autoTurnParts = turnSeconds == 60 ? 10 : 5;  // 60s: ten parts, everything else: five
+  autoTurnParts = turnSeconds == 60 ? 10 : 5;
   autoTurnPartMs = 1000UL * turnSeconds / autoTurnParts;
   autoTurnDrawnParts = 0;
   automaticPageTurnActive = true;
@@ -1054,7 +1054,7 @@ bool EpubReaderActivity::skipPages(int amount) {
     int target = -1;
     for (const auto& anchor : chapterAnchors(currentSpineIndex)) {
       const auto page = section->findAnchor(anchor);
-      if (page && *page<section->currentPage&& static_cast<int>(*page)> target) {
+      if (page && (*page < section->currentPage) && (static_cast<int>(*page) > target)) {
         target = *page;
       }
     }
@@ -1862,18 +1862,15 @@ void EpubReaderActivity::renderStatusBar() const {
     renderer.getOrientedViewableTRBL(&orientedMarginTop, &orientedMarginRight, &orientedMarginBottom,
                                      &orientedMarginLeft);
 
-    // Same height as the drawn largest reading progress bar.
-    const int barHeight = AUTO_TURN_BAR_HEIGHT;
-
     // Parts filled so far: one per autoTurnPartMs, all of them once the time is up.
     const int partsFilled = std::min(static_cast<int>((millis() - lastPageTurnTime) / autoTurnPartMs), autoTurnParts);
     autoTurnDrawnParts = partsFilled;
 
-    // Drawn like the reading progress bar: a solid bar from the left edge, full width when done,
+    // Drawn like the reading progress bar: a grey bar from the left edge, full width when done,
     // at the very top of the screen.
     const int barWidth = renderer.getScreenWidth() * partsFilled / autoTurnParts;
     // Dithered grey: a checkerboard of black and white pixels.
-    for (int y = 0; y < barHeight; y++) {
+    for (int y = 0; y < AUTO_TURN_BAR_HEIGHT; y++) {
       for (int x = (y & 1); x < barWidth; x += 2) {
         renderer.drawPixel(x, y, true);
       }
