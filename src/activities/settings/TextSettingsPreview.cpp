@@ -4,6 +4,7 @@
 #include <Epub/ParsedText.h>
 #include <Epub/blocks/BlockStyle.h>
 #include <Epub/blocks/TextBlock.h>
+#include <Epub/hyphenation/Hyphenator.h>
 #include <FontCacheManager.h>
 #include <GfxRenderer.h>
 #include <I18n.h>
@@ -29,6 +30,7 @@ CssTextAlign toCssAlign(uint8_t align) {
 // Lay the sample text out through the reader engine into layout.lines
 void relayout(PreviewLayout& layout, const GfxRenderer& renderer, int fontId, int textWidth) {
   layout.lines.clear();
+  Hyphenator::setPreferredLanguage("en");  // the sample text is English
 
   BlockStyle style;
   style.alignment = toCssAlign(SETTINGS.paragraphAlignment);
@@ -59,11 +61,11 @@ void relayout(PreviewLayout& layout, const GfxRenderer& renderer, int fontId, in
 
 }  // namespace
 
-void renderPreview(const GfxRenderer& renderer, PreviewLayout& layout, int previewPadding, int top,
-                   int height) {
-  const int left = previewPadding;
-  const int width = renderer.getScreenWidth() - (previewPadding * 2);
-  if (width <= 0 || height <= 0) return;
+void renderPreview(const GfxRenderer& renderer, PreviewLayout& layout, int top, int bottom) {
+  if (bottom <= top) return;
+
+  int marginTop, marginRight, marginBottom, marginLeft;
+  renderer.getOrientedViewableTRBL(&marginTop, &marginRight, &marginBottom, &marginLeft);
 
   const int fontId = SETTINGS.getReaderFontId();
   if (fontId == 0) return;
@@ -71,8 +73,9 @@ void renderPreview(const GfxRenderer& renderer, PreviewLayout& layout, int previ
   const int lineH = renderer.getTextHeight(fontId);
   if (lineH <= 0) return;
 
-  const int textLeft = left + SETTINGS.screenMargin;
-  const int textWidth = width - 2 * SETTINGS.screenMargin;
+  // Same side margins as a real page, so line breaks and justification match the reader.
+  const int textLeft = marginLeft + SETTINGS.screenMargin;
+  const int textWidth = renderer.getScreenWidth() - marginLeft - marginRight - 2 * SETTINGS.screenMargin;
   if (textWidth <= 0) return;
 
   const float compression = SETTINGS.getReaderLineCompression();
@@ -102,22 +105,24 @@ void renderPreview(const GfxRenderer& renderer, PreviewLayout& layout, int previ
     layout.key = key;
   }
 
-  // Draw the sample twice so paragraph spacing remains visible. Centre the
-  // complete sample vertically within the pane between the header and menu.
+  // Repeat the sample paragraph to fill the pane, from the top like a real page.
   if (layout.lines.empty()) return;
-  const int lineCount = static_cast<int>(layout.lines.size());
-  const int totalTextHeight =
-      (lineCount * 2 - 1) * lineAdvance + paragraphGap + lineH;
-  int y = top + std::max(0, (height - totalTextHeight) / 2) - 5;
-  const int textBottomLimit = top + height;
+  const size_t lineCount = layout.lines.size();
 
-  for (int paragraph = 0; paragraph < 2; paragraph++) {
-    for (const auto& line : layout.lines) {
-      if (y + lineH > textBottomLimit) return;
-      line->render(renderer, fontId, textLeft, y);
-      y += lineAdvance;
-    }
-    if (paragraph == 0) y += paragraphGap;
+  int count = 0;
+  int height = lineH;
+  while (true) {
+    const int step = lineAdvance + (count % lineCount == 0 ? paragraphGap : 0);
+    const int nextHeight = count == 0 ? lineH : height + step;
+    if (top + nextHeight > bottom) break;
+    height = nextHeight;
+    count++;
+  }
+
+  int y = top;
+  for (int i = 0; i < count; i++) {
+    layout.lines[i % lineCount]->render(renderer, fontId, textLeft, y);
+    y += lineAdvance + ((i + 1) % lineCount == 0 ? paragraphGap : 0);
   }
 }
 

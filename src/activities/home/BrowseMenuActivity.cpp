@@ -16,7 +16,7 @@
 #include "activities/network/WifiSelectionActivity.h"
 #include "activities/settings/ButtonRemapActivity.h"
 #include "activities/settings/ButtonShortcutsActivity.h"
-#include "activities/settings/FontDownloadActivity.h"
+#include "activities/settings/ClearCacheActivity.h"
 #include "activities/settings/SdFirmwareUpdateActivity.h"
 #include "activities/util/IntervalSelectionActivity.h"
 #include "components/UITheme.h"
@@ -79,8 +79,11 @@ BrowseMenuActivity::BrowseMenuActivity(GfxRenderer& renderer, MappedInputManager
 }
 
 namespace {
-constexpr SectionDef kSections[5] = {
-    {"Files", 2}, {"Reading", 2}, {"Controls", 3}, {"Display", 3}, {"Network", 2},
+constexpr SectionDef kSections[4] = {
+    {"Files", 3},
+    {"Controls", 3},
+    {"Display", 4},
+    {"Network", 2},
 };
 }  // namespace
 
@@ -104,6 +107,12 @@ void BrowseMenuActivity::rebuildVisibleRows() {
     }
     next += kSections[s].count;
   }
+
+  VisibleRow clearCache;
+  clearCache.isStandalone = true;
+  clearCache.section = -1;
+  clearCache.entry = Entry::ClearReadingCache;
+  visibleRows_.push_back(clearCache);
 }
 
 void BrowseMenuActivity::rebuildRowItems() {
@@ -138,14 +147,17 @@ void BrowseMenuActivity::rebuildRowItems() {
         case Entry::RecentBooks:
           item.label = I18N.get(StrId::STR_MENU_RECENT_BOOKS);
           break;
-        case Entry::ReaderFont:
-          item.label = I18N.get(StrId::STR_FONT_BROWSER);
-          break;
         case Entry::RemapFrontButtons:
           item.label = I18N.get(StrId::STR_REMAP_FRONT_BUTTONS);
           break;
         case Entry::ReaderSideButtons:
           item.label = I18N.get(StrId::STR_SIDE_BTN_LAYOUT);
+          break;
+        case Entry::HomeTheme:
+          item.label = I18N.get(StrId::STR_HOME_THEME);
+          break;
+        case Entry::ClearReadingCache:
+          item.label = I18N.get(StrId::STR_CLEAR_READING_CACHE);
           break;
         case Entry::TimeToSleep:
           item.label = I18N.get(StrId::STR_TIME_TO_SLEEP);
@@ -164,6 +176,7 @@ void BrowseMenuActivity::rebuildRowItems() {
           break;
       }
       item.labelXOffset = 0;
+      item.bold = row.isStandalone;
     }
 
     rowItems_.push_back(item);
@@ -175,6 +188,9 @@ const SettingInfo* BrowseMenuActivity::settingFor(const Entry entry) const {
   switch (entry) {
     case Entry::ReaderSideButtons:
       id = StrId::STR_SIDE_BTN_LAYOUT;
+      break;
+    case Entry::HomeTheme:
+      id = StrId::STR_UI_THEME;
       break;
     case Entry::TimeToSleep:
       id = StrId::STR_TIME_TO_SLEEP;
@@ -281,14 +297,21 @@ void BrowseMenuActivity::activateIndex(const int index) {
     case Entry::RecentBooks:
       activityManager.pushActivity(std::make_unique<RecentBooksActivity>(renderer, mappedInput));
       break;
-    case Entry::ReaderFont:
-      startActivityForResult(std::make_unique<FontDownloadActivity>(renderer, mappedInput), saveAndRefresh);
-      break;
     case Entry::SdFirmwareUpdate:
       startActivityForResult(std::make_unique<SdFirmwareUpdateActivity>(renderer, mappedInput), saveAndRefresh);
       break;
     case Entry::RemapFrontButtons:
       startActivityForResult(std::make_unique<ButtonRemapActivity>(renderer, mappedInput), saveAndRefresh);
+      break;
+    case Entry::HomeTheme:
+      if (const auto* setting = settingFor(row.entry)) {
+        cycleSetting(*setting);
+        UITheme::getInstance().reload();
+      }
+      break;
+    case Entry::ClearReadingCache:
+      startActivityForResult(std::make_unique<ClearCacheActivity>(renderer, mappedInput),
+                             [this](const ActivityResult&) { requestUpdate(); });
       break;
     case Entry::TimeToSleep:
       openSleepTimeoutPicker();
@@ -326,7 +349,7 @@ void BrowseMenuActivity::jumpToAdjacentSection(const int direction) {
   // Each section heading is a top-level row inside Menu.
   std::vector<size_t> topLevelRows;
   for (size_t i = 0; i < visibleRows_.size(); ++i) {
-    if (visibleRows_[i].isSection) topLevelRows.push_back(i);
+    if (visibleRows_[i].isSection || visibleRows_[i].isStandalone) topLevelRows.push_back(i);
   }
   if (topLevelRows.empty()) return;
 

@@ -14,7 +14,6 @@ class EpubReaderMenuActivity final : public UiListActivity {
   enum class MenuAction {
     SELECT_CHAPTER,
     FOOTNOTES,
-    STATUS_BAR,
     TEXT_SETTINGS,
     GO_TO_PERCENT,
     AUTO_PAGE_TURN,
@@ -42,6 +41,7 @@ class EpubReaderMenuActivity final : public UiListActivity {
     bool isCategory = false;
     Category category = Category::NAVIGATION;
     size_t menuIndex = 0;
+    bool isStandalone = false;  // bold action row outside every category
   };
 
   static void buildMenuItems(std::vector<MenuItem>& items, bool hasFootnotes, bool hasBookmarks);

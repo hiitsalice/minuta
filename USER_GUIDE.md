@@ -31,7 +31,6 @@ Welcome to the **CrossPoint** firmware. This guide outlines the hardware control
     - [3.7 Sleep Screen](#37-sleep-screen)
       - [Cover settings](#cover-settings)
       - [Custom images](#custom-images)
-    - [3.8 Custom Fonts (SD Card)](#38-custom-fonts-sd-card)
   - [4. Reading Mode](#4-reading-mode)
     - [Page Turning](#page-turning)
     - [Chapter Navigation](#chapter-navigation)
@@ -170,19 +169,21 @@ The **Menu** replaces the old Settings screen. It is one list: **Hidden Features
 
 #### 3.6.1 Hidden Features
 
-A read-only reference of button holds and shortcuts that are not labelled on screen, grouped by screen: General, Home, Library, Recent Book(s), Reader, Highlight List, Dictionary and Wi-Fi Networks. Only the groups can be opened and closed; the rows themselves cannot be selected.
+A read-only reference of button holds and shortcuts that are not labelled on screen, grouped by screen: General, Library, Recent Book(s), Reader, Highlight List, Dictionary and Wi-Fi Networks. Only the groups can be opened and closed; the rows themselves cannot be selected.
 
 #### 3.6.2 Files
 
 - **Library**: Browse the files and folders on the SD card (see [Browse Files Screen](#33-browse-files-screen)).
+- **Recent Book(s)**: Open one of the most recently read books (see [Recent Books Screen](#34-recent-books-screen)).
 - **SD Card Firmware Update**: Update the firmware without a USB connection by placing a `firmware.bin` file on the SD card.
 
-#### 3.6.3 Reading
+Text size, spacing and the status bar are changed in **Reader Display**, and orientation from the **[Reader Menu](#5-reader-menu)**, while reading.
 
-- **Recent Book(s)**: Open one of the most recently read books (see [Recent Books Screen](#34-recent-books-screen)).
-- **Reader Font**: Browse, download, and manage custom font families. See [Custom Fonts (SD Card)](#38-custom-fonts-sd-card) for more information.
+**Clear Reading Cache**, at the bottom of the menu, clears the caches of all books after asking you to confirm.
 
-Text size, spacing, orientation and the status bar are changed from the **[Reader Menu](#5-reader-menu)** while reading.
+#### 3.6.3 Home Theme
+
+**Home Theme**, the first entry under **Display**, switches the home screen between Solum (default) and Quartum.
 
 #### 3.6.4 Controls
 
@@ -263,22 +264,6 @@ Transparent overlay files are intentionally separate from normal sleep images. R
 
 ---
 
-### 3.8 Custom Fonts (SD Card)
-
-CrossPoint supports loading additional fonts from the SD card, extending beyond the two built-in families (Noto Serif, Noto Sans). Custom fonts can include extended Unicode coverage, enabling CJK (Chinese, Japanese, Korean) and other scripts.
-
-There are three ways to install fonts:
-
-1. **Download from device (recommended):** Go to **Menu -> Reading -> Reader Font**, browse the available font families, and select one to download over Wi-Fi.
-2. **Upload via web interface:** While in **File Transfer** mode, open the web UI in a browser and navigate to the **Fonts** tab to upload `.cpfont` files.
-3. **Manual SD card copy:** Download font files from the [Minuta font catalogue](https://github.com/hiitsalice/minuta-fonts) and copy them to `/.fonts/` (preferred) or `/fonts/` on your SD card.
-
-Once installed, custom fonts appear in the font list under **Text Settings** in the **[Reader Menu](#5-reader-menu)** alongside the built-in fonts.
-
-See [docs/sd-card-fonts.md](./docs/sd-card-fonts.md) for full installation details and SD card folder structure.
-
----
-
 ## 4. Reading Mode
 
 Once you have opened a book, the button layout changes to facilitate reading.
@@ -332,7 +317,6 @@ CrossPoint renders text using the following Unicode character blocks, enabling s
 * **Cyrillic Script (Standard and Extended):** Covers Russian, Ukrainian, Belarusian, Bulgarian, Serbian, Macedonian, Kazakh, Kyrgyz, Mongolian, and others.
 * **Vietnamese:** Supported via extended Latin glyph coverage in the built-in reader fonts.
 
-What is not supported with built-in reader fonts: Chinese, Japanese, Korean, Arabic, Greek, Hebrew, and Farsi. However, **CJK, Hebrew, Greek, and other extended scripts can be enabled by installing custom SD card fonts** — see [Custom Fonts (SD Card)](#38-custom-fonts-sd-card).
 
 ---
 
@@ -360,11 +344,10 @@ The options are grouped into **Navigation**, **Tools** and **Appearance**, which
 
 **Appearance**
 
-- **Status Bar** – Customize the status bar shown while reading.
-- **Text Settings** – Font, text size, spacing and other layout options.
+- **Reader Display** – Text size, spacing, margins, hyphenation, focus reading and the status bar.
 - **Reader Orientation** – Cycle through screen orientations without leaving the reader.
 
-**Delete Book Cache** – Clear the cached layout data for the current book, forcing a re-index on next open.
+**Clear Book Cache** – Clear the cached layout data for the current book, forcing a re-index on next open.
 
 Press **Back** at any time to close the menu and return to your current page.
 

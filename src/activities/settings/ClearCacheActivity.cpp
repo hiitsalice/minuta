@@ -101,27 +101,27 @@ void ClearCacheActivity::loop() {
   // Handle clear-cache confirmation: button 1 = Cancel, button 2 = Clear.
   // No popup box; see the WARNING render block.
   if (state == WARNING) {
-    if (mappedInput.wasPressed(MappedInputManager::Button::Back)) {
+    if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
       LOG_DBG("CLEAR_CACHE", "User cancelled");
       goBack();
       return;
     }
 
-    if (mappedInput.wasPressed(MappedInputManager::Button::Confirm)) {
+    if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
       beginClear();
     }
     return;
   }
 
   if (state == SUCCESS) {
-    if (mappedInput.wasPressed(MappedInputManager::Button::Confirm)) {
+    if (mappedInput.wasReleased(MappedInputManager::Button::Confirm)) {
       goBack();
     }
     return;
   }
 
   if (state == FAILED) {
-    if (mappedInput.wasPressed(MappedInputManager::Button::Back)) {
+    if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
       goBack();
     }
     return;

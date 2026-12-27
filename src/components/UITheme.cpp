@@ -126,6 +126,13 @@ int UITheme::getProgressBarHeight() {
   return sb.showsProgressBar() ? (sb.progressBarHeightPx + metrics.progressBarMarginTop) : 0;
 }
 
+int UITheme::getReservedStatusBarHeight() {
+  const ThemeMetrics metrics = UITheme::getInstance().getMetrics();
+  const int barHeight = (SETTINGS.statusBarProgressBarThickness + 1) * 2;
+  constexpr int barBoost = 3;  // drawStatusBar draws the bar and lifts the text by this much
+  return metrics.statusBarVerticalMargin + barHeight + metrics.progressBarMarginTop + barBoost + 12;
+}
+
 // Centered text implementation that takes the safe area into account
 void UITheme::drawCenteredText(const GfxRenderer& renderer, Rect screen, int fontId, int y, const char* text,
                                bool black, EpdFontFamily::Style style) {

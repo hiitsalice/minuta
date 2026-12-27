@@ -69,7 +69,6 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
 
   // Font family options (built-in fonts only; SD card fonts use sdFontFamilyName)
   enum FONT_FAMILY { YOUNGSERIF = 0, FONT_FAMILY_COUNT };
-  static constexpr uint8_t LEGACY_OPENDYSLEXIC = 2;
   static constexpr uint8_t BUILTIN_FONT_COUNT = FONT_FAMILY_COUNT;
   // Reader font size is a point size, not an enum slot — see fontPointSize.
   // Legacy 1.4-and-earlier files stored a 0..3 SMALL/MEDIUM/LARGE/EXTRA_LARGE
@@ -140,9 +139,8 @@ class CrossPointSettings : public PersistableStore<CrossPointSettings> {
   // Sleep screen cover filter
   uint8_t sleepScreenCoverFilter = BLACK_AND_WHITE;
   // Status bar settings
-  uint8_t statusBarChapterPageCount = 1;
+  uint8_t statusBarEnabled = 1;
   uint8_t statusBarBookProgressPercentage = 0;
-  uint8_t statusBarProgressBar = BOOK_PROGRESS;
   uint8_t statusBarProgressBarThickness = PROGRESS_BAR_THICK;
   uint8_t statusBarTitle = HIDE_TITLE;
   uint8_t statusBarBattery = 0;

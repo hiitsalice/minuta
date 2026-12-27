@@ -17,33 +17,35 @@ class BrowseMenuActivity final : public UiListActivity {
   enum class Entry : uint8_t {
     Spacer,
     Library,
-    SdFirmwareUpdate,
     RecentBooks,
-    ReaderFont,
+    SdFirmwareUpdate,
     RemapFrontButtons,
     ReaderSideButtons,
     HiddenFeatures,
+    HomeTheme,
     TimeToSleep,
     SleepScreen,
     RefreshFrequency,
     WifiNetworks,
     FileTransfer,
+    ClearReadingCache,
   };
 
   struct VisibleRow {
     bool isSection = false;
-    int section = 0;  // index into kSections (section rows and their entries)
+    bool isStandalone = false;  // bold action row outside every section
+    int section = 0;            // index into kSections (section rows and their entries)
     Entry entry = Entry::Spacer;
   };
 
-  static constexpr int SECTION_COUNT = 5;
-  static constexpr int MAX_ROWS = SECTION_COUNT + 13;
+  static constexpr int SECTION_COUNT = 4;
+  static constexpr int MAX_ROWS = SECTION_COUNT + 14;
 
   std::vector<SettingInfo> allSettings_;
   std::vector<VisibleRow> visibleRows_;
   std::vector<std::string> rowValues_;
   std::vector<freeink::ui::ListItem> rowItems_;
-  bool sectionExpanded_[SECTION_COUNT] = {false, false, false, false, false};
+  bool sectionExpanded_[SECTION_COUNT] = {false, false, false, false};
 
   void rebuildVisibleRows();
   void rebuildRowItems();

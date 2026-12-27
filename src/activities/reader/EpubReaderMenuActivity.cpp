@@ -48,7 +48,8 @@ void EpubReaderMenuActivity::rebuildVisibleRows() {
   constexpr size_t TOOLS_START = 4;
   constexpr size_t TOOLS_END = 11;
   constexpr size_t APPEARANCE_START = 11;
-  constexpr size_t APPEARANCE_END = 14;
+  constexpr size_t APPEARANCE_END = 13;
+  constexpr size_t CLEAR_CACHE_INDEX = 13;
 
   const auto addCategory = [this](const Category category, const size_t start, const size_t end) {
     const size_t categoryIndex = static_cast<size_t>(category);
@@ -62,6 +63,8 @@ void EpubReaderMenuActivity::rebuildVisibleRows() {
   addCategory(Category::NAVIGATION, NAVIGATION_START, NAVIGATION_END);
   addCategory(Category::TOOLS, TOOLS_START, TOOLS_END);
   addCategory(Category::APPEARANCE, APPEARANCE_START, APPEARANCE_END);
+
+  visibleRows.push_back({false, Category::APPEARANCE, CLEAR_CACHE_INDEX, true});
 
   buildMenuRowItems();
 }
@@ -99,6 +102,10 @@ void EpubReaderMenuActivity::buildMenuRowItems() {
       }
     }
 
+    if (row.isStandalone) {
+      item.bold = true;
+    }
+
     item.actionValue = static_cast<int16_t>(i);
     menuRowItems[i] = item;
   }
@@ -127,9 +134,11 @@ void EpubReaderMenuActivity::buildMenuItems(std::vector<MenuItem>& items, bool h
   items.push_back({MenuAction::SCREENSHOT, StrId::STR_SCREENSHOT_BUTTON});
 
   // Appearance
-  items.push_back({MenuAction::STATUS_BAR, StrId::STR_CUSTOMISE_STATUS_BAR});
-  items.push_back({MenuAction::TEXT_SETTINGS, StrId::STR_TEXT_SETTINGS});
+  items.push_back({MenuAction::TEXT_SETTINGS, StrId::STR_READER_DISPLAY});
   items.push_back({MenuAction::ROTATE_SCREEN, StrId::STR_ORIENTATION});
+
+  // Standalone, below every category
+  items.push_back({MenuAction::DELETE_CACHE, StrId::STR_CLEAR_BOOK_CACHE});
 }
 
 void EpubReaderMenuActivity::closeCancelled() {
@@ -174,8 +183,7 @@ void EpubReaderMenuActivity::activateIndex(const int index) {
     const uint8_t current = SETTINGS.readerToolShortcut < CrossPointSettings::READER_TOOL_SHORTCUT_COUNT
                                 ? SETTINGS.readerToolShortcut
                                 : static_cast<uint8_t>(CrossPointSettings::READER_TOOL_DICTIONARY);
-    SETTINGS.readerToolShortcut =
-        static_cast<uint8_t>((current + 1) % CrossPointSettings::READER_TOOL_SHORTCUT_COUNT);
+    SETTINGS.readerToolShortcut = static_cast<uint8_t>((current + 1) % CrossPointSettings::READER_TOOL_SHORTCUT_COUNT);
     SETTINGS.saveToFile();
     buildMenuRowItems();
     requestUpdate();
@@ -258,7 +266,7 @@ void EpubReaderMenuActivity::jumpToAdjacentCategory(const int direction) {
   // Category headings are the top-level destinations for held-button navigation.
   std::vector<size_t> topLevelRows;
   for (size_t i = 0; i < visibleRows.size(); ++i) {
-    if (visibleRows[i].isCategory) topLevelRows.push_back(i);
+    if (visibleRows[i].isCategory || visibleRows[i].isStandalone) topLevelRows.push_back(i);
   }
   if (topLevelRows.empty()) return;
 
@@ -276,8 +284,7 @@ void EpubReaderMenuActivity::jumpToAdjacentCategory(const int direction) {
         selectedIsTopLevel = true;
         break;
       }
-      if (visibleRows[topLevelRows[i]].isCategory &&
-          visibleRows[topLevelRows[i]].category == selectedRow.category) {
+      if (visibleRows[topLevelRows[i]].isCategory && visibleRows[topLevelRows[i]].category == selectedRow.category) {
         position = i;
       }
     }
@@ -295,13 +302,6 @@ void EpubReaderMenuActivity::jumpToAdjacentCategory(const int direction) {
 }
 
 bool EpubReaderMenuActivity::handleButtons() {
-  if (mappedInput.wasLongPressed(MappedInputManager::Button::Back, 700)) {
-    if (selectedRow) *selectedRow = nav.selected;
-    setResult(MenuResult{static_cast<int>(MenuAction::DELETE_CACHE), pendingOrientation, selectedPageTurnOption});
-    finish();
-    return true;
-  }
-
   if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
     closeCancelled();
     return true;

@@ -55,10 +55,7 @@ void TxtReaderActivity::initializeReader(GfxRenderer& renderer) {
   cachedOrientedMarginTop += cachedScreenMargin;
   cachedOrientedMarginLeft += cachedScreenMargin;
   cachedOrientedMarginRight += cachedScreenMargin;
-  const auto statusBar = SETTINGS.statusBarSpec();
-  const int statusPadding = (statusBar.textLaneVisible() ? 11 : 0) + statusBar.progressBarHeightPx;
-  cachedOrientedMarginBottom +=
-      std::max(cachedScreenMargin, static_cast<uint8_t>(UITheme::getInstance().getStatusBarHeight())) + statusPadding;
+  cachedOrientedMarginBottom += cachedScreenMargin + UITheme::getReservedStatusBarHeight();
 
   viewportWidth = renderer.getScreenWidth() - cachedOrientedMarginLeft - cachedOrientedMarginRight;
   const int viewportHeight = renderer.getScreenHeight() - cachedOrientedMarginTop - cachedOrientedMarginBottom;

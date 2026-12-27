@@ -19,27 +19,19 @@ struct Entry {
   int level;
   const char* text;
   const char* boldTail;
-  bool currentTheme = false;
 };
 
 constexpr Entry kGeneral[] = {
     {1, "Hold POWER", nullptr}, {2, "Sleep", nullptr}, {1, "Press POWER", nullptr}, {2, "Refresh screen", nullptr}};
-constexpr Entry kHome[] = {{1, "Hold READ", nullptr},
-                           {2, "Switch theme | Currently:", nullptr, true},
-                           {1, "Hold MENU", nullptr},
-                           {2, "Clear all reading caches", nullptr}};
 constexpr Entry kLibrary[] = {{1, "Hold MENU", nullptr},
                               {2, "Show/hide hidden files", nullptr},
                               {1, "Hold SELECT", nullptr},
                               {2, "Delete file |", " No prompt"}};
 constexpr Entry kRecent[] = {{1, "Hold SELECT", nullptr}, {2, "Remove from list |", " No prompt"}};
-constexpr Entry kReader[] = {
-    {1, "Hold BACK", nullptr},        {2, "To main menu", nullptr},
-    {1, "Hold SELECT", nullptr},      {2, "Use tool shortcut", nullptr},
-    {1, "Hold UP/PREV", nullptr},     {2, "To previous chapter", nullptr},
-    {1, "Hold DOWN/NEXT", nullptr},   {2, "To next chapter", nullptr}};
-constexpr Entry kReaderMenu[] = {
-    {1, "Hold BACK", nullptr}, {2, "Delete book cache |", " No prompt"}};
+constexpr Entry kReader[] = {{1, "Hold BACK", nullptr},      {2, "To main menu", nullptr},
+                             {1, "Hold SELECT", nullptr},    {2, "Use tool shortcut", nullptr},
+                             {1, "Hold UP/PREV", nullptr},   {2, "To previous chapter", nullptr},
+                             {1, "Hold DOWN/NEXT", nullptr}, {2, "To next chapter", nullptr}};
 constexpr Entry kHighlight[] = {{1, "Hold SELECT", nullptr}, {2, "Delete highlight |", " No prompt"}};
 constexpr Entry kDictionary[] = {{1, "Hold SELECT on word beside - or \xE2\x80\x93 or \xE2\x80\x94", nullptr},
                                  {2, "Select the compound expression", nullptr}};
@@ -54,11 +46,9 @@ struct SectionDef {
 
 constexpr SectionDef kSections[] = {
     {"General", kGeneral, static_cast<int>(std::size(kGeneral))},
-    {"Home", kHome, static_cast<int>(std::size(kHome))},
     {"Library", kLibrary, static_cast<int>(std::size(kLibrary))},
     {"Recent Book(s)", kRecent, static_cast<int>(std::size(kRecent))},
     {"Reader", kReader, static_cast<int>(std::size(kReader))},
-    {"Reader Menu", kReaderMenu, static_cast<int>(std::size(kReaderMenu))},
     {"Highlight List", kHighlight, static_cast<int>(std::size(kHighlight))},
     {"Dictionary", kDictionary, static_cast<int>(std::size(kDictionary))},
     {"Wi-Fi Networks", kWifi, static_cast<int>(std::size(kWifi))},
@@ -91,11 +81,7 @@ void ButtonShortcutsActivity::rebuildRows() {
     if (!expanded_[s]) continue;
     for (int i = 0; i < kSections[s].count; ++i) {
       const Entry& e = kSections[s].entries[i];
-      std::string boldTail = e.boldTail ? e.boldTail : "";
-      if (e.currentTheme) {
-        const char* themeName = SETTINGS.uiTheme == CrossPointSettings::UI_THEME::QUARTUM ? "Quartum" : "Solum";
-        boldTail = std::string(" ") + themeName;
-      }
+      const std::string boldTail = e.boldTail ? e.boldTail : "";
       rows_.push_back({e.level == 1 ? Level::Trigger : Level::Action, s, e.text, boldTail});
     }
   }

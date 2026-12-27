@@ -34,8 +34,7 @@
 #include "ReaderUtils.h"
 #include "RecentBooksStore.h"
 #include "SdCardFontSystem.h"
-#include "activities/settings/StatusBarSettingsActivity.h"
-#include "activities/settings/TextSettingsActivity.h"
+#include "activities/settings/ReaderDisplayActivity.h"
 #include "components/UITheme.h"
 #include "fontIds.h"
 #include "util/BookmarkUtil.h"
@@ -790,15 +789,8 @@ void EpubReaderActivity::onReaderMenuConfirm(EpubReaderMenuActivity::MenuAction 
                              });
       break;
     }
-    case EpubReaderMenuActivity::MenuAction::STATUS_BAR: {
-      startActivityForResult(std::make_unique<StatusBarSettingsActivity>(renderer, mappedInput),
-                             [this](const ActivityResult&) { openReaderMenu(); });
-      break;
-    }
     case EpubReaderMenuActivity::MenuAction::TEXT_SETTINGS: {
-      sdFontSystem.rescanNow();
-      startActivityForResult(std::make_unique<TextSettingsActivity>(renderer, mappedInput, &sdFontSystem.registry(),
-                                                                    TextSettingsActivity::Tab::Family),
+      startActivityForResult(std::make_unique<ReaderDisplayActivity>(renderer, mappedInput),
                              [this](const ActivityResult&) {
                                {
                                  RenderLock lock;
@@ -1142,13 +1134,9 @@ void EpubReaderActivity::renderBook() {
   orientedMarginLeft += SETTINGS.screenMargin;
   orientedMarginRight += SETTINGS.screenMargin;
 
-  const auto statusBar = SETTINGS.statusBarSpec();
-  const uint8_t statusBarHeight = UITheme::getInstance().getStatusBarHeight();
-  const int statusPadding = (statusBar.textLaneVisible() ? 11 : 0) + statusBar.progressBarHeightPx;
-
-  // Preserve the configured screen margin, then add clearance matching the
-  // visible status text and progress-bar thickness.
-  orientedMarginBottom += std::max(SETTINGS.screenMargin, statusBarHeight) + statusPadding;
+  // The screen margin starts above the status bar band, which is always kept free so that turning
+  // the status bar on or off does not move the text.
+  orientedMarginBottom += SETTINGS.screenMargin + UITheme::getReservedStatusBarHeight();
 
   const uint16_t viewportWidth = renderer.getScreenWidth() - orientedMarginLeft - orientedMarginRight;
   const uint16_t viewportHeight = renderer.getScreenHeight() - orientedMarginTop - orientedMarginBottom;

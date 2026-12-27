@@ -36,6 +36,8 @@ class UITheme {
   static UIIcon getFileIcon(const std::string& filename);
   static int getStatusBarHeight();
   static int getProgressBarHeight();
+  // Band kept free for the status bar in the reader, whether it is on or off.
+  static int getReservedStatusBarHeight();
 
  private:
   const ThemeMetrics* currentMetrics;

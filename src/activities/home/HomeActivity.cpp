@@ -14,7 +14,6 @@
 #include <cstring>
 #include <vector>
 
-#include "../settings/ClearCacheActivity.h"
 #include "CrossPointSettings.h"
 #include "CrossPointState.h"
 #include "MappedInputManager.h"
@@ -249,12 +248,6 @@ void HomeActivity::loop() {
   const int menuCount = getMenuItemCount();
   const auto& metrics = UITheme::getInstance().getMetrics();
 
-  if (mappedInput.wasLongPressed(MappedInputManager::Button::Back, 700)) {
-    startActivityForResult(std::make_unique<ClearCacheActivity>(renderer, mappedInput),
-                           [this](const ActivityResult&) { onEnter(); });
-    return;
-  }
-
   auto activateSelection = [this] {
     const bool isCoverTheme = SETTINGS.uiTheme == CrossPointSettings::UI_THEME::SOLUM ||
                               SETTINGS.uiTheme == CrossPointSettings::UI_THEME::QUARTUM;
@@ -305,11 +298,6 @@ void HomeActivity::loop() {
     // MappedInputManager translates these through the user's remapping.
     if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
       activityManager.goToBrowseMenu();
-      return;
-    }
-
-    if (mappedInput.wasLongPressed(MappedInputManager::Button::Confirm, 700)) {
-      switchTheme(MappedInputManager::Button::Confirm);
       return;
     }
 
@@ -368,11 +356,6 @@ void HomeActivity::loop() {
     // Browse / Read / Prev / Next.
     if (mappedInput.wasReleased(MappedInputManager::Button::Back)) {
       activityManager.goToBrowseMenu();
-      return;
-    }
-
-    if (mappedInput.wasLongPressed(MappedInputManager::Button::Confirm, 700)) {
-      switchTheme(MappedInputManager::Button::Confirm);
       return;
     }
 
@@ -502,26 +485,6 @@ void HomeActivity::onSelectBook(const std::string& path) { activityManager.goToR
 void HomeActivity::onFileBrowserOpen() { activityManager.goToFileBrowser(); }
 
 void HomeActivity::onRecentsOpen() { activityManager.goToRecentBooks(); }
-
-// Hold Read: switch between Solum and Quartum, with a full refresh in between.
-void HomeActivity::switchTheme(const MappedInputManager::Button heldButton) {
-  // The release of the held button must not act in the other theme.
-  mappedInput.suppressRelease(heldButton);
-
-  const bool toQuartum = SETTINGS.uiTheme != CrossPointSettings::UI_THEME::QUARTUM;
-  SETTINGS.uiTheme = toQuartum ? CrossPointSettings::UI_THEME::QUARTUM : CrossPointSettings::UI_THEME::SOLUM;
-  SETTINGS.saveToFile();
-  UITheme::getInstance().reload();
-
-  {
-    // Clear the old theme before applying the new one with a half refresh.
-    RenderLock lock(*this);
-    renderer.clearScreen();
-    renderer.displayBuffer(HalDisplay::HALF_REFRESH);
-  }
-
-  onEnter();  // rebuild Home (covers, selection) for the new theme
-}
 
 void HomeActivity::onSettingsOpen() { activityManager.goToBrowseMenu(); }
 

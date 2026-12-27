@@ -96,9 +96,6 @@ void CrossPointSettings::toJson(JsonDocument& doc) const {
   doc["fontFamily"] = fontFamily;
   doc["fontSize"] = fontPointSize;
   // SD card font family name — not in SettingsList, save manually
-  if (sdFontFamilyName[0] != '\0') {
-    doc["sdFontFamilyName"] = sdFontFamilyName;
-  }
   // Dictionary folder name — uses dynamic getter/setter in SettingsList, save manually
   if (dictionaryName[0] != '\0') {
     doc["dictionaryName"] = dictionaryName;
@@ -304,20 +301,12 @@ bool CrossPointSettings::fromJson(JsonVariantConst doc) {
   const char* sfn = doc["sdFontFamilyName"] | "";
   strncpy(sdFontFamilyName, sfn, sizeof(sdFontFamilyName) - 1);
   sdFontFamilyName[sizeof(sdFontFamilyName) - 1] = '\0';
-  if (storedFontFamily == LEGACY_OPENDYSLEXIC && sdFontFamilyName[0] == '\0') {
-    fontFamily = YOUNGSERIF;
-    strncpy(sdFontFamilyName, "OpenDyslexic", sizeof(sdFontFamilyName) - 1);
-    sdFontFamilyName[sizeof(sdFontFamilyName) - 1] = '\0';
-    needsResave = true;
-  } else if (storedFontFamily >= BUILTIN_FONT_COUNT) {
-    needsResave = true;
-  }
+  if (storedFontFamily >= BUILTIN_FONT_COUNT) needsResave = true;
   // Dictionary folder name — uses dynamic getter/setter in SettingsList, load manually
   copyToField(dictionaryName, doc["dictionaryName"] | "", sizeof(dictionaryName));
-  readerToolShortcut = clamp(
-      doc["readerToolShortcut"] | static_cast<uint8_t>(READER_TOOL_DICTIONARY),
-      static_cast<uint8_t>(READER_TOOL_SHORTCUT_COUNT),
-      static_cast<uint8_t>(READER_TOOL_DICTIONARY));
+  readerToolShortcut =
+      clamp(doc["readerToolShortcut"] | static_cast<uint8_t>(READER_TOOL_DICTIONARY),
+            static_cast<uint8_t>(READER_TOOL_SHORTCUT_COUNT), static_cast<uint8_t>(READER_TOOL_DICTIONARY));
 
   // Language -- stored as code string for stability across enum reorders.
   if (doc["language"].is<const char*>()) {
@@ -343,14 +332,13 @@ bool CrossPointSettings::fromJson(JsonVariantConst doc) {
 
 CrossPointSettings::StatusBarSpec CrossPointSettings::statusBarSpec() const {
   StatusBarSpec spec;
-  spec.showChapterPageCount = statusBarChapterPageCount != 0;
+  spec.showChapterPageCount = statusBarEnabled != 0;
   spec.showBookProgressPercent = statusBarBookProgressPercentage != 0;
   spec.titleMode = statusBarTitle;
   spec.showBattery = statusBarBattery != 0;
   spec.showBatteryPercent = hideBatteryPercentage == HIDE_NEVER;
-  spec.progressBarMode = statusBarProgressBar;
-  spec.progressBarHeightPx =
-      statusBarProgressBar != HIDE_PROGRESS ? static_cast<uint8_t>((statusBarProgressBarThickness + 1) * 2) : 0;
+  spec.progressBarMode = statusBarEnabled ? BOOK_PROGRESS : HIDE_PROGRESS;
+  spec.progressBarHeightPx = statusBarEnabled ? static_cast<uint8_t>((statusBarProgressBarThickness + 1) * 2) : 0;
   return spec;
 }
 
