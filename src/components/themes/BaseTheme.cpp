@@ -766,7 +766,10 @@ void BaseTheme::drawStatusBar(GfxRenderer& renderer, const float bookProgress, c
   const auto screenHeight = renderer.getScreenHeight();
   // The progress bar is drawn 3px thicker than the layout reserves for it, so the status text rises 3px with it.
   // getStatusBarHeight() (and with it the reader's page margin) is deliberately left unchanged.
-  const int progressBarBoost = sb.showsProgressBar() ? 3 : 0;
+  constexpr int PROGRESS_BAR_DRAWN_HEIGHT = 12;
+  const int progressBarBoost = sb.showsProgressBar() ? PROGRESS_BAR_DRAWN_HEIGHT - sb.progressBarHeightPx -
+                                                           (fillMargin ? orientedMarginBottom - 1 : 0)
+                                                     : 0;
   auto textY = (screenHeight - UITheme::getInstance().getStatusBarHeight() - orientedMarginBottom - paddingBottom) - 1 -
                progressBarBoost;
   // Text sits 2px below the icon row so every written status item shares

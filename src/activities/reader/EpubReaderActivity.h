@@ -47,6 +47,9 @@ class EpubReaderActivity final : public ReaderActivity {
   static constexpr uint8_t MAX_PAGE_LOAD_RETRIES = 3;
   bool skipNextButtonCheck = false;
   bool automaticPageTurnActive = false;
+  uint8_t sectionLayoutKey = 0;  // auto turn / status bar state the current section was laid out for
+  uint8_t currentLayoutKey() const;
+  void readerMargins(int& top, int& right, int& bottom, int& left) const;
   unsigned long autoTurnPartMs = 1000UL;   // length of one bar part
   int autoTurnParts = 1;                   // number of parts the bar is divided into
   mutable int autoTurnDrawnParts = 0;      // parts shown by the last render

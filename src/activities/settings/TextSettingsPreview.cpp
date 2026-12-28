@@ -119,7 +119,7 @@ void renderPreview(const GfxRenderer& renderer, PreviewLayout& layout, int top, 
     count++;
   }
 
-  int y = top;
+  int y = top + (bottom - top - height) / 2;  // left-over space shared above and below, like the reader
   for (int i = 0; i < count; i++) {
     layout.lines[i % lineCount]->render(renderer, fontId, textLeft, y);
     y += lineAdvance + ((i + 1) % lineCount == 0 ? paragraphGap : 0);

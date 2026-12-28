@@ -128,9 +128,8 @@ int UITheme::getProgressBarHeight() {
 
 int UITheme::getReservedStatusBarHeight() {
   const ThemeMetrics metrics = UITheme::getInstance().getMetrics();
-  const int barHeight = (SETTINGS.statusBarProgressBarThickness + 1) * 2;
-  constexpr int barBoost = 3;  // drawStatusBar draws the bar and lifts the text by this much
-  return metrics.statusBarVerticalMargin + barHeight + metrics.progressBarMarginTop + barBoost + 12;
+  // Distance from the bottom edge to the top of the status text, with the fixed 12px progress bar.
+  return metrics.statusBarVerticalMargin + 15;
 }
 
 // Centered text implementation that takes the safe area into account

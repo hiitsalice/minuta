@@ -80,7 +80,7 @@ int ReaderDisplayActivity::previewBottomPx() const {
   const auto& m = UITheme::getInstance().getMetrics();
   int top, right, bottom, left;
   renderer.getOrientedViewableTRBL(&top, &right, &bottom, &left);
-  return renderer.getScreenHeight() - m.buttonHintsHeight - bottom - UITheme::getReservedStatusBarHeight() -
+  return renderer.getScreenHeight() - m.buttonHintsHeight - bottom - UITheme::getReservedStatusBarHeight() + 1 -
          SETTINGS.screenMargin;
 }
 

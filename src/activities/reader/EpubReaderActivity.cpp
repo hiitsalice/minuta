@@ -47,7 +47,7 @@ bool xteinkClassPanel() { return gpio.isXteinkDevice(); }
 
 constexpr int PAGE_TURN_SECONDS[] = {1, 5, 10, 15, 20, 30, 60};
 // Thickness of the auto turn bar at the very top of the screen. The reader's top margin starts below it.
-constexpr int AUTO_TURN_BAR_HEIGHT = 14;
+constexpr int AUTO_TURN_BAR_HEIGHT = 12;
 // After the bar is full it stays on screen this long before the page turns.
 constexpr unsigned long AUTO_TURN_FULL_HOLD_MS = 500UL;
 constexpr size_t initialBookmarkCacheCapacity = 16;
@@ -308,10 +308,7 @@ void EpubReaderActivity::openDictionaryWordSelect() {
   ReaderUtils::applyOrientation(renderer, SETTINGS.orientation);
 
   int orientedMarginTop, orientedMarginRight, orientedMarginBottom, orientedMarginLeft;
-  renderer.getOrientedViewableTRBL(&orientedMarginTop, &orientedMarginRight, &orientedMarginBottom,
-                                   &orientedMarginLeft);
-  orientedMarginTop += SETTINGS.screenMargin + AUTO_TURN_BAR_HEIGHT;
-  orientedMarginLeft += SETTINGS.screenMargin;
+  readerMargins(orientedMarginTop, orientedMarginRight, orientedMarginBottom, orientedMarginLeft);
 
   startActivityForResult(std::make_unique<DictionaryWordSelectActivity>(renderer, mappedInput, std::move(page),
                                                                         orientedMarginLeft, orientedMarginTop),
@@ -335,10 +332,7 @@ void EpubReaderActivity::openHighlightWordSelect() {
   ReaderUtils::applyOrientation(renderer, SETTINGS.orientation);
 
   int orientedMarginTop, orientedMarginRight, orientedMarginBottom, orientedMarginLeft;
-  renderer.getOrientedViewableTRBL(&orientedMarginTop, &orientedMarginRight, &orientedMarginBottom,
-                                   &orientedMarginLeft);
-  orientedMarginTop += SETTINGS.screenMargin + AUTO_TURN_BAR_HEIGHT;
-  orientedMarginLeft += SETTINGS.screenMargin;
+  readerMargins(orientedMarginTop, orientedMarginRight, orientedMarginBottom, orientedMarginLeft);
 
   startActivityForResult(
       std::make_unique<HighlightWordSelectActivity>(renderer, mappedInput, std::move(page), orientedMarginLeft,
@@ -471,6 +465,7 @@ void EpubReaderActivity::loop() {
     if (mappedInput.wasReleased(MappedInputManager::Button::Confirm) ||
         mappedInput.wasReleased(MappedInputManager::Button::Back)) {
       automaticPageTurnActive = false;
+      forcedRefreshPending = true;  // clean refresh so the bar leaves no ghost
       requestUpdate();
       return;
     }
@@ -917,6 +912,38 @@ void EpubReaderActivity::applyOrientation(const uint8_t orientation) {
   section.reset();
 }
 
+uint8_t EpubReaderActivity::currentLayoutKey() const {
+  return (automaticPageTurnActive ? 1 : 0) | (SETTINGS.statusBarEnabled ? 2 : 0);
+}
+
+// Text area: exactly the screen margin from the top and bottom edges (720px of 800 at the default margin).
+// Auto turn adds its bar height at the top; the status bar adds its band at the bottom.
+void EpubReaderActivity::readerMargins(int& top, int& right, int& bottom, int& left) const {
+  renderer.getOrientedViewableTRBL(&top, &right, &bottom, &left);
+  left += SETTINGS.screenMargin;
+  right += SETTINGS.screenMargin;
+  top = SETTINGS.screenMargin + (automaticPageTurnActive ? AUTO_TURN_BAR_HEIGHT : 0);
+  bottom = SETTINGS.screenMargin + (SETTINGS.statusBarEnabled ? UITheme::getReservedStatusBarHeight() : 0);
+
+  // Fit the text area to whole lines, changing the margins as little as possible:
+  //  - if one more line fits by squeezing the bottom margin a little (by up to half the Screen Margin),
+  //    squeeze it,
+  //  - otherwise share the left-over space evenly between the top and the bottom.
+  const int lineAdvance =
+      std::max(1, renderer.getLineHeight(SETTINGS.getReaderFontId(), SETTINGS.getReaderLineCompression()));
+  const int leftover = (renderer.getScreenHeight() - top - bottom) % lineAdvance;
+  const int deficit = lineAdvance - leftover;
+  const int slack = SETTINGS.screenMargin / 2;
+  if (leftover != 0) {
+    if (deficit <= slack) {
+      bottom -= deficit;
+    } else {
+      top += leftover / 2;
+      bottom += leftover - leftover / 2;
+    }
+  }
+}
+
 void EpubReaderActivity::toggleAutoPageTurn(const uint8_t selectedPageTurnOption) {
   if (selectedPageTurnOption == 0 || selectedPageTurnOption >= std::size(PAGE_TURN_SECONDS)) {
     automaticPageTurnActive = false;
@@ -1128,15 +1155,18 @@ void EpubReaderActivity::renderBook() {
   }
 
   int orientedMarginTop, orientedMarginRight, orientedMarginBottom, orientedMarginLeft;
-  renderer.getOrientedViewableTRBL(&orientedMarginTop, &orientedMarginRight, &orientedMarginBottom,
-                                   &orientedMarginLeft);
-  orientedMarginTop += SETTINGS.screenMargin + AUTO_TURN_BAR_HEIGHT;
-  orientedMarginLeft += SETTINGS.screenMargin;
-  orientedMarginRight += SETTINGS.screenMargin;
+  // The text area changes size while auto turn runs or when the status bar is on: lay the chapter out again.
+  const uint8_t layoutKey = currentLayoutKey();
+  if (section && layoutKey != sectionLayoutKey) {
+    rememberCurrentContentOffset();
+    cachedSpineIndex = currentSpineIndex;
+    cachedChapterTotalPageCount = section->pageCount;
+    nextPageNumber = section->currentPage;
+    section.reset();
+  }
+  sectionLayoutKey = layoutKey;
 
-  // The screen margin starts above the status bar band, which is always kept free so that turning
-  // the status bar on or off does not move the text.
-  orientedMarginBottom += SETTINGS.screenMargin + UITheme::getReservedStatusBarHeight();
+  readerMargins(orientedMarginTop, orientedMarginRight, orientedMarginBottom, orientedMarginLeft);
 
   const uint16_t viewportWidth = renderer.getScreenWidth() - orientedMarginLeft - orientedMarginRight;
   const uint16_t viewportHeight = renderer.getScreenHeight() - orientedMarginTop - orientedMarginBottom;
