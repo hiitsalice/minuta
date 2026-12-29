@@ -462,9 +462,16 @@ void EpubReaderActivity::loop() {
   if (automaticPageTurnActive) {
     if (mappedInput.wasReleased(MappedInputManager::Button::Confirm) ||
         mappedInput.wasReleased(MappedInputManager::Button::Back)) {
-      automaticPageTurnActive = false;
-      pagesUntilFullRefresh = 1;  // makes the next render a half refresh (flash)
-      forcedRefreshPending = true;
+      // Change the state only while no render is running, so a redraw that is already under way can never
+      // draw half of its frame in auto turn mode and half in normal mode.
+      {
+        RenderLock lock;
+        automaticPageTurnActive = false;
+        autoTurnPartRenderPending = false;
+        fastRefreshOnce = false;
+        pagesUntilFullRefresh = 1;  // makes the next render a half refresh (flash)
+        forcedRefreshPending = true;
+      }
       requestUpdate();
       return;
     }
