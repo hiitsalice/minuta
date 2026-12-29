@@ -9,8 +9,8 @@
 
 #include <cstddef>
 
-#include "MappedInputManager.h"
 #include "CalibreConnectActivity.h"
+#include "MappedInputManager.h"
 #include "NetworkModeSelectionActivity.h"
 #include "SilentRestart.h"
 #include "WifiSelectionActivity.h"
@@ -21,9 +21,9 @@
 
 namespace {
 // AP Mode configuration
-constexpr const char* AP_SSID = "CrossPoint-Reader";
+constexpr const char* AP_SSID = "Minuta";
 constexpr const char* AP_PASSWORD = nullptr;  // Open network for ease of use
-constexpr const char* AP_HOSTNAME = "crosspoint";
+constexpr const char* AP_HOSTNAME = "minuta";
 constexpr uint8_t AP_CHANNEL = 1;
 constexpr uint8_t AP_MAX_CONNECTIONS = 4;
 constexpr int QR_CODE_WIDTH = 240;
@@ -169,9 +169,8 @@ void CrossPointWebServerActivity::onNetworkModeSelected(NetworkMode mode) {
 
   selectedNetworkModeIndex = static_cast<int>(mode);
   if (mode == NetworkMode::CALIBRE_WIRELESS) {
-    startActivityForResult(
-        std::make_unique<CalibreConnectActivity>(renderer, mappedInput),
-        [this](const ActivityResult&) { returnToNetworkModeSelection(); });
+    startActivityForResult(std::make_unique<CalibreConnectActivity>(renderer, mappedInput),
+                           [this](const ActivityResult&) { returnToNetworkModeSelection(); });
     return;
   }
   networkMode = mode;
