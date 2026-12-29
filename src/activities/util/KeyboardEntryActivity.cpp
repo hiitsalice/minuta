@@ -17,97 +17,6 @@ namespace {
 
 constexpr fui::ActionId ACTION_KEY = 1;
 
-// ---------------------------------------------------------------------------
-// URL layers. The SDK builtin layouts have no URL variant (":", "/", ".", the
-// snippet panel), so these are app-defined tables over the same public
-// KeyboardLayout structs. URLs are ASCII, so the letter rows are EN-arranged
-// regardless of UI language.
-// ---------------------------------------------------------------------------
-
-#define UK(label, output, value) \
-  fui::KeyboardKey { label, output, fui::KeyKind::Normal, fui::StateNormal, value, 1, true, nullptr }
-#define UKA(label, output, value, alt) \
-  fui::KeyboardKey { label, output, fui::KeyKind::Normal, fui::StateNormal, value, 1, true, alt }
-#define UKW(label, output, value, units) \
-  fui::KeyboardKey { label, output, fui::KeyKind::Normal, fui::StateNormal, value, units, true, nullptr }
-#define UKS(label, kind, value, units) \
-  fui::KeyboardKey { label, nullptr, kind, fui::StateNormal, value, units, true, nullptr }
-
-constexpr int16_t URL_PANEL_VALUE = -3;  // mirrors KeyboardEntryActivity::URL_PANEL_KEY
-
-const fui::KeyboardKey URL_NUM_ROW[] = {UKA("1", "1", '1', "!"), UKA("2", "2", '2', "@"), UKA("3", "3", '3', "#"),
-                                        UKA("4", "4", '4', "$"), UKA("5", "5", '5', "%"), UKA("6", "6", '6', "^"),
-                                        UKA("7", "7", '7', "&"), UKA("8", "8", '8', "*"), UKA("9", "9", '9', "("),
-                                        UKA("0", "0", '0', ")")};
-
-const fui::KeyboardKey URL_ROW1[] = {UK("q", "q", 'q'), UK("w", "w", 'w'), UK("e", "e", 'e'), UK("r", "r", 'r'),
-                                     UK("t", "t", 't'), UK("y", "y", 'y'), UK("u", "u", 'u'), UK("i", "i", 'i'),
-                                     UK("o", "o", 'o'), UK("p", "p", 'p')};
-const fui::KeyboardKey URL_ROW2[] = {UK("a", "a", 'a'), UK("s", "s", 's'), UK("d", "d", 'd'),
-                                     UK("f", "f", 'f'), UK("g", "g", 'g'), UK("h", "h", 'h'),
-                                     UK("j", "j", 'j'), UK("k", "k", 'k'), UK("l", "l", 'l')};
-const fui::KeyboardKey URL_ROW3[] = {UKS("Shift", fui::KeyKind::Shift, fui::QWERTY_KEY_SHIFT, 2),
-                                     UK("z", "z", 'z'),
-                                     UK("x", "x", 'x'),
-                                     UK("c", "c", 'c'),
-                                     UK("v", "v", 'v'),
-                                     UK("b", "b", 'b'),
-                                     UK("n", "n", 'n'),
-                                     UK("m", "m", 'm'),
-                                     UKS("Del", fui::KeyKind::Delete, fui::QWERTY_KEY_BACKSPACE, 2)};
-// URLs have no spaces, so the URL bottom row spends the space slot on ":",
-// "/", "." and the snippet-panel toggle instead (the legacy keyboard did the
-// same with its "URL" key).
-const fui::KeyboardKey URL_BOTTOM[] = {UKS("?123", fui::KeyKind::Mode, fui::QWERTY_KEY_MODE, 2),
-                                       UK(":", ":", ':'),
-                                       UK("/", "/", '/'),
-                                       UK(".", ".", '.'),
-                                       UKW("URL", nullptr, URL_PANEL_VALUE, 2),
-                                       UKS("OK", fui::KeyKind::Ok, fui::QWERTY_KEY_ENTER, 2)};
-
-const fui::KeyboardKey URL_SHIFT_ROW1[] = {UK("Q", "Q", 'Q'), UK("W", "W", 'W'), UK("E", "E", 'E'), UK("R", "R", 'R'),
-                                           UK("T", "T", 'T'), UK("Y", "Y", 'Y'), UK("U", "U", 'U'), UK("I", "I", 'I'),
-                                           UK("O", "O", 'O'), UK("P", "P", 'P')};
-const fui::KeyboardKey URL_SHIFT_ROW2[] = {UK("A", "A", 'A'), UK("S", "S", 'S'), UK("D", "D", 'D'),
-                                           UK("F", "F", 'F'), UK("G", "G", 'G'), UK("H", "H", 'H'),
-                                           UK("J", "J", 'J'), UK("K", "K", 'K'), UK("L", "L", 'L')};
-const fui::KeyboardKey URL_SHIFT_ROW3[] = {UKS("Shift", fui::KeyKind::Shift, fui::QWERTY_KEY_SHIFT, 2),
-                                           UK("Z", "Z", 'Z'),
-                                           UK("X", "X", 'X'),
-                                           UK("C", "C", 'C'),
-                                           UK("V", "V", 'V'),
-                                           UK("B", "B", 'B'),
-                                           UK("N", "N", 'N'),
-                                           UK("M", "M", 'M'),
-                                           UKS("Del", fui::KeyKind::Delete, fui::QWERTY_KEY_BACKSPACE, 2)};
-
-// Snippet keys: multi-character outputs, stable ids above the localized-key
-// range so they never collide with layout key ids.
-const fui::KeyboardKey URL_SNIP_ROW1[] = {UK("https://", "https://", 2001), UK("www.", "www.", 2002),
-                                          UK(".com", ".com", 2003)};
-const fui::KeyboardKey URL_SNIP_ROW2[] = {UK("http://", "http://", 2004), UK("192.168.", "192.168.", 2005),
-                                          UK(".org", ".org", 2006)};
-const fui::KeyboardKey URL_SNIP_ROW3[] = {UK("/", "/", 2007), UK(":8080", ":8080", 2008), UK(".net", ".net", 2009)};
-const fui::KeyboardKey URL_SNIP_BOTTOM[] = {UKS("abc", fui::KeyKind::Mode, fui::QWERTY_KEY_MODE, 2),
-                                            UKS("Del", fui::KeyKind::Delete, fui::QWERTY_KEY_BACKSPACE, 2),
-                                            UKS("OK", fui::KeyKind::Ok, fui::QWERTY_KEY_ENTER, 2)};
-
-#undef UK
-#undef UKA
-#undef UKW
-#undef UKS
-
-const fui::KeyboardRow URL_ROWS[] = {
-    {URL_NUM_ROW, 10, 0}, {URL_ROW1, 10, 0}, {URL_ROW2, 9, 1}, {URL_ROW3, 9, 0}, {URL_BOTTOM, 6, 0}};
-const fui::KeyboardRow URL_SHIFT_ROWS[] = {
-    {URL_NUM_ROW, 10, 0}, {URL_SHIFT_ROW1, 10, 0}, {URL_SHIFT_ROW2, 9, 1}, {URL_SHIFT_ROW3, 9, 0}, {URL_BOTTOM, 6, 0}};
-const fui::KeyboardRow URL_SNIP_ROWS[] = {
-    {URL_SNIP_ROW1, 3, 0}, {URL_SNIP_ROW2, 3, 0}, {URL_SNIP_ROW3, 3, 0}, {URL_SNIP_BOTTOM, 3, 0}};
-
-const fui::KeyboardLayout URL_LAYOUT{URL_ROWS, 5};
-const fui::KeyboardLayout URL_SHIFT_LAYOUT{URL_SHIFT_ROWS, 5};
-const fui::KeyboardLayout URL_SNIPPET_LAYOUT{URL_SNIP_ROWS, 4};
-
 fui::KeyboardLayoutId layoutForLanguage(const Language) { return fui::KeyboardLayoutId::QwertyEn; }
 
 }  // namespace
@@ -115,12 +24,9 @@ fui::KeyboardLayoutId layoutForLanguage(const Language) { return fui::KeyboardLa
 void KeyboardEntryActivity::onEnter() {
   Activity::onEnter();
   cursorPos = text.length();
-  // URL layers are EN-arranged app tables; everything else follows the UI
-  // language.
-  layoutId = inputType == InputType::Url ? fui::KeyboardLayoutId::QwertyEn : layoutForLanguage(I18N.getLanguage());
+  layoutId = layoutForLanguage(I18N.getLanguage());
   shifted = false;
   symbols = false;
-  urlPanel = false;
   cursorMode = false;
   passwordVisible = false;
   passwordRevealActive = false;
@@ -147,10 +53,6 @@ void KeyboardEntryActivity::onExit() { Activity::onExit(); }
 
 const fui::KeyboardLayout& KeyboardEntryActivity::currentLayout() const {
   if (symbols) return fui::builtinKeyboardLayout(layoutId, shifted, true);
-  if (inputType == InputType::Url) {
-    if (urlPanel) return URL_SNIPPET_LAYOUT;
-    return shifted ? URL_SHIFT_LAYOUT : URL_LAYOUT;
-  }
   return fui::builtinKeyboardLayout(layoutId, shifted, false, /*numberRow=*/true);
 }
 
@@ -266,17 +168,7 @@ bool KeyboardEntryActivity::activateValue(const int16_t value, const bool longPr
       clampSelection();
       return true;
     case fui::QWERTY_KEY_MODE:
-      if (urlPanel) {
-        urlPanel = false;
-      } else {
-        symbols = !symbols;
-        shifted = false;
-      }
-      clampSelection();
-      return true;
-    case URL_PANEL_KEY:
-      urlPanel = !urlPanel;
-      symbols = false;
+      symbols = !symbols;
       shifted = false;
       clampSelection();
       return true;
@@ -384,7 +276,7 @@ fui::Rect KeyboardEntryActivity::keyboardRect() const {
   const int pageHeight = renderer.getScreenHeight();
   const int rows = currentLayout().rowCount;
   const int gap = metrics.keyboardKeySpacing;
-  const int keyHeight = (inputType == InputType::Url && urlPanel) ? 40 : metrics.keyboardKeyHeight;
+  const int keyHeight = metrics.keyboardKeyHeight;
   const int height = rows * keyHeight + (rows > 1 ? (rows - 1) * gap : 0);
   const int width = pageWidth * metrics.keyboardWidthPercent / 100;
   const int x = (pageWidth - width) / 2;
@@ -732,10 +624,6 @@ void KeyboardEntryActivity::render(RenderLock&&) {
     int rowWidth = 0;
     for (uint8_t col = 0; col < frameRow.count; ++col) {
       const fui::KeyboardKey& key = frameRow.keys[col];
-      if (inputType == InputType::Url && urlPanel) {
-        rowWidth += 100;
-        continue;
-      }
       switch (key.kind) {
         case fui::KeyKind::Shift:
         case fui::KeyKind::Delete:
@@ -756,27 +644,11 @@ void KeyboardEntryActivity::render(RenderLock&&) {
     if (frameRow.count > 1) rowWidth += (frameRow.count - 1) * metrics.keyboardKeySpacing;
     frameKeyWidth = std::max(frameKeyWidth, rowWidth);
   }
-  // URL snippets have no Shift key, so size every layer from its actual
-  // widest row rather than requiring the Shift/Del pair.
   const int frameWidth = frameKeyWidth + 24;
   const int frameX = (pageWidth - frameWidth) / 2;
   renderer.drawRoundedRect(frameX, kbRect.y - 12, frameWidth, kbRect.height + 24, 1, 8, true);
 
-  const int tipsLh = renderer.getLineHeight(UI_10_FONT_ID);
-  const int underlineBottom = inputStartY + inputHeight + lineHeight + metrics.verticalSpacing + 4;
-
-  constexpr int tipGap = 9;
-  constexpr int tipsOffset = 12;
-
   auto drawTip = [&](const char* tip, int y) { renderer.drawCenteredText(UI_10_FONT_ID, y, tip, true); };
-
-  /*
-   * The bottom Tips area has a fixed top position.
-   *
-   * This is intentional: adding "Clear text" when the user types
-   * must NOT move the existing tips upward.
-   */
-  const int tipsStartY = (underlineBottom + kbRect.y) / 2 - 3 * tipsLh - 2 * tipGap - tipsOffset + 18;
 
   // The normal uppercase hint is stored as one long string.
   // Split it after "UPPERCASE" so the secondary part gets its own line.
@@ -785,74 +657,40 @@ void KeyboardEntryActivity::render(RenderLock&&) {
   std::string altTipSecond;
   bool splitAltTip = false;
 
-  if (!cursorMode && !urlPanel && !symbols) {
-    if (inputType == InputType::Url) {
-      altCharTip = tr(STR_KB_HINT_SECONDARY_CHAR);
-    } else if (shifted) {
-      altCharTip = tr(STR_KB_HINT_LOWER_SECONDARY);
-    } else {
-      altCharTip = tr(STR_KB_HINT_UPPER_SECONDARY);
+  if (!cursorMode && !symbols) {
+    altCharTip = shifted ? tr(STR_KB_HINT_LOWER_SECONDARY) : tr(STR_KB_HINT_UPPER_SECONDARY);
+
+    std::string fullTip = altCharTip;
+    const std::string uppercaseMarker = "UPPERCASE";
+    const std::string lowercaseMarker = "lowercase";
+
+    size_t markerPos = fullTip.find(uppercaseMarker);
+    std::string marker = uppercaseMarker;
+
+    if (markerPos == std::string::npos) {
+      markerPos = fullTip.find(lowercaseMarker);
+      marker = lowercaseMarker;
     }
 
-    if (inputType != InputType::Url && altCharTip != nullptr) {
-      std::string fullTip = altCharTip;
-      const std::string uppercaseMarker = "UPPERCASE";
-      const std::string lowercaseMarker = "lowercase";
+    if (markerPos != std::string::npos) {
+      const size_t splitPos = markerPos + marker.length();
 
-      size_t markerPos = fullTip.find(uppercaseMarker);
-      std::string marker = uppercaseMarker;
+      altTipFirst = fullTip.substr(0, splitPos);
+      altTipSecond = fullTip.substr(splitPos);
 
-      if (markerPos == std::string::npos) {
-        markerPos = fullTip.find(lowercaseMarker);
-        marker = lowercaseMarker;
+      while (!altTipSecond.empty() && (altTipSecond.front() == ' ' || altTipSecond.front() == '\t')) {
+        altTipSecond.erase(altTipSecond.begin());
       }
 
-      if (markerPos != std::string::npos) {
-        const size_t splitPos = markerPos + marker.length();
-
-        altTipFirst = fullTip.substr(0, splitPos);
-        altTipSecond = fullTip.substr(splitPos);
-
-        while (!altTipSecond.empty() && (altTipSecond.front() == ' ' || altTipSecond.front() == '\t')) {
-          altTipSecond.erase(altTipSecond.begin());
-        }
-
-        splitAltTip = !altTipSecond.empty();
-      }
+      splitAltTip = !altTipSecond.empty();
     }
   }
-
-  int y = tipsStartY;
 
   if (inputType == InputType::Password && cursorMode) {
     drawTip(tr(STR_KB_TIPS), 282);
     drawTip("Press DOWN to return to keyboard", 310);
     drawTip("Press LEFT or RIGHT to move cursor", 338);
     drawTip(passwordVisible ? "Hold LEFT to hide password" : "Hold RIGHT to show password", 366);
-
-  } else if (inputType == InputType::Url && urlPanel && cursorMode) {
-    drawTip(tr(STR_KB_TIPS), 324);
-    drawTip("Press DOWN to return to keyboard", 352);
-    drawTip("Press LEFT or RIGHT to move cursor", 380);
-
-  } else if (inputType == InputType::Url && urlPanel) {
-    // The URL snippets panel keeps the same hint block in normal mode.
-    drawTip(tr(STR_KB_TIPS), 310);
-    drawTip("Press ABC to exit URL mode", 338);
-    if (!text.empty()) {
-      drawTip("Hold UP to move cursor", 366);
-      drawTip("Hold DEL to clear all text", 394);
-    }
-
-  } else if (inputType == InputType::Url && symbols && cursorMode) {
-    drawTip(tr(STR_KB_TIPS), 324);
-    drawTip("Press DOWN to return to keyboard", 352);
-    drawTip("Press LEFT or RIGHT to move cursor", 380);
-
-  } else if (inputType == InputType::Url && cursorMode) {
-    drawTip(tr(STR_KB_TIPS), 296);
-    drawTip("Press DOWN to return to keyboard", 324);
-    drawTip("Press LEFT or RIGHT to move cursor", 352);
 
   } else if (symbols && cursorMode) {
     // Symbol-screen cursor mode keeps the lower three-line hint layout.
@@ -866,14 +704,6 @@ void KeyboardEntryActivity::render(RenderLock&&) {
     drawTip(tr(STR_KB_HINT_RETURN_KEYBOARD), 324);
     drawTip(tr(STR_KB_HINT_MOVE_CURSOR), 352);
 
-  } else if (symbols && inputType == InputType::Url) {
-    // URL symbol mode uses the same fixed baselines as regular symbol mode.
-    drawTip(tr(STR_KB_TIPS), 324);
-    if (!text.empty()) {
-      drawTip("Hold UP to move cursor", 352);
-      drawTip("Hold DEL to clear all text", 380);
-    }
-
   } else if (symbols) {
     // Symbol mode has a fixed three-line hint block. The two actions only
     // appear once there is text to edit.
@@ -882,23 +712,6 @@ void KeyboardEntryActivity::render(RenderLock&&) {
       drawTip("Hold UP to move cursor", 352);
       drawTip(tr(STR_KB_HINT_CLEAR_TEXT), 380);
     }
-
-  } else if (urlPanel) {
-    drawTip(tr(STR_KB_TIPS), y);
-    y += tipsLh + tipGap;
-    drawTip(tr(STR_KB_HINT_EXIT_URL_MODE), y);
-    y += tipsLh + tipGap;
-
-    if (!text.empty()) {
-      drawTip(tr(STR_KB_HINT_CLEAR_TEXT), y);
-    }
-
-  } else if (inputType == InputType::Url) {
-    // URL entry has a dedicated four-line hint block.
-    drawTip(tr(STR_KB_TIPS), 282);
-    drawTip(tr(STR_KB_HINT_URL_SNIPPETS), 310);
-    drawTip("Hold UP to move cursor", 338);
-    drawTip("Hold DEL to clear all text", 366);
 
   } else {
     // Keep the regular text-entry hints at their requested fixed baselines.
@@ -955,27 +768,22 @@ void KeyboardEntryActivity::render(RenderLock&&) {
       displayKeys[row][col] = sourceKey;
       fui::KeyboardKey& key = displayKeys[row][col];
 
-      // The URL snippets panel uses a 3-column grid of 100x40 keys.
-      // Other layers use the standard compact keyboard dimensions.
-      if (inputType == InputType::Url && urlPanel) {
-        key.widthPx = 100;
-      } else
-        switch (sourceKey.kind) {
-          case fui::KeyKind::Shift:
-          case fui::KeyKind::Delete:
-            key.widthPx = 60;
-            break;
-          case fui::KeyKind::Mode:
-          case fui::KeyKind::Ok:
-            key.widthPx = 90;
-            break;
-          case fui::KeyKind::Space:
-            key.widthPx = 160;
-            break;
-          default:
-            key.widthPx = static_cast<int16_t>(40 * (sourceKey.widthUnits ? sourceKey.widthUnits : 1));
-            break;
-        }
+      switch (sourceKey.kind) {
+        case fui::KeyKind::Shift:
+        case fui::KeyKind::Delete:
+          key.widthPx = 60;
+          break;
+        case fui::KeyKind::Mode:
+        case fui::KeyKind::Ok:
+          key.widthPx = 90;
+          break;
+        case fui::KeyKind::Space:
+          key.widthPx = 160;
+          break;
+        default:
+          key.widthPx = static_cast<int16_t>(40 * (sourceKey.widthUnits ? sourceKey.widthUnits : 1));
+          break;
+      }
 
       // The alternate outputs remain available to long-press handling, but
       // are no longer drawn as small corner labels on the keys.
@@ -996,9 +804,8 @@ void KeyboardEntryActivity::render(RenderLock&&) {
   props.okLabel = tr(STR_OK_BUTTON);
   props.shiftLabel = tr(STR_KEY_SHIFT);
   // Match the label to the layer the mode key leads back from: the symbols
-  // layer and the URL snippet panel both label it "abc" in the static tables.
-  props.modeLabel =
-      (symbols || (inputType == InputType::Url && urlPanel)) ? tr(STR_KEY_MODE_ABC) : tr(STR_KEY_MODE_SYMBOLS);
+  // layer labels it "abc" in the static tables.
+  props.modeLabel = symbols ? tr(STR_KEY_MODE_ABC) : tr(STR_KEY_MODE_SYMBOLS);
   props.selectedIndex = cursorMode ? -1 : static_cast<int16_t>(selectedLogicalIndex());
   props.labelText.font = fui::GfxRendererTarget::FONT_BODY;
   props.altText.font = fui::GfxRendererTarget::FONT_SMALL;

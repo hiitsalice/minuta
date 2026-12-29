@@ -10,12 +10,12 @@
 #include "activities/Activity.h"
 #include "util/ButtonNavigator.h"
 
-enum class InputType { Text, Password, Url };
+enum class InputType { Text, Password };
 
 // Text entry on the FreeInkUI keyboard component: the SDK layout tables and
 // keyboard() do the key rendering and hit-rect registration, InteractionBuffer
 // routes taps/long-presses, and this activity owns the text field, cursor
-// editing, and the URL snippet layouts.
+// editing.
 class KeyboardEntryActivity : public Activity {
  public:
   explicit KeyboardEntryActivity(GfxRenderer& renderer, MappedInputManager& mappedInput,
@@ -46,12 +46,10 @@ class KeyboardEntryActivity : public Activity {
   ButtonNavigator buttonNavigator;
 
   // Keyboard layers. The letter/symbol layers come from the SDK's builtin
-  // layouts (with the always-visible number row); the URL layers are
-  // app-defined tables in the .cpp.
+  // layouts (with the always-visible number row).
   freeink::ui::KeyboardLayoutId layoutId = freeink::ui::KeyboardLayoutId::QwertyEn;
   bool shifted = false;
   bool symbols = false;
-  bool urlPanel = false;  // URL snippet panel replaces the letter layer
 
   // Key hit rects registered by the keyboard component during render();
   // loop() routes touch snapshots against them. 5-row EN layout registers 41
@@ -93,7 +91,6 @@ class KeyboardEntryActivity : public Activity {
   // on dual-core targets.
   std::atomic<bool> interactionsReady{false};
 
-
   void onComplete(std::string text);
   void onCancel();
   std::string displayTextForCurrentState() const;
@@ -126,7 +123,4 @@ class KeyboardEntryActivity : public Activity {
 
   static constexpr uint16_t LONG_PRESS_MS = 700;
   static constexpr uint16_t DEL_LONG_PRESS_MS = 700;
-
-  // App-specific key id: toggles the URL snippet panel (URL fields only).
-  static constexpr int16_t URL_PANEL_KEY = -3;
 };
