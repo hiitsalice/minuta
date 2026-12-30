@@ -93,10 +93,9 @@ void UsbDriveActivity::render(RenderLock&&) {
   GUI.drawHeader(renderer, headerRect, tr(STR_USB_DRIVE), nullptr);
 
   const Rect textBounds{0, 0, pageWidth, renderer.getScreenHeight()};
-  const int lineHeight = renderer.getLineHeight(UI_10_FONT_ID);
-  const auto drawLine = [&](int centreY, const char* text, EpdFontFamily::Style style) {
+  const auto drawLine = [&](int y, const char* text, EpdFontFamily::Style style) {
     if (text && *text) {
-      UITheme::drawCenteredText(renderer, textBounds, UI_10_FONT_ID, centreY - lineHeight / 2, text, true, style);
+      UITheme::drawCenteredText(renderer, textBounds, UI_10_FONT_ID, y, text, true, style);
     }
   };
 
