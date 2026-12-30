@@ -1,5 +1,7 @@
 # Minuta
 
+<img src="docs/gallery/Logo.png" alt="Minuta logo" width="200">
+
 Minuta is a minimal, aesthetic-focused personal fork of [CrossPoint 1.5](https://github.com/crosspoint-reader/crosspoint-reader), designed exclusively for the original XTEINK X4.
 
 Inspired by the firmware [Casper](https://github.com/tweakerinc/casper), I realised that I wanted something simple, dedicated solely to reading. However, it still had to feel pretty, at least according to my taste. I wanted every screen and layout to feel cohesive, with a visual design that I could genuinely enjoy using. That was the idea behind this project.
@@ -51,13 +53,13 @@ Finally, thank you for all the support you have given me since Minuta was first 
 
 A single-cover-per-screen theme that offers a calm and focused look. You can toggle between all your recent books.
 
-<img src="docs/gallery/Home/Solum/Solum.gif" alt="Solum theme" width="240">
+<img src="docs/gallery/Home/Solum/Solum.gif" alt="Solum theme" width="200">
 
 ### Quartum
 
 A four-cover theme that offers a cosy and playful look, displaying up to four of your most recent books.
 
-<img src="docs/gallery/Home/Quartum/Quartum.gif" alt="Quartum theme" width="240">
+<img src="docs/gallery/Home/Quartum/Quartum.gif" alt="Quartum theme" width="200">
 
 ### Dictionary
 
