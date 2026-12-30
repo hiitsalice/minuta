@@ -76,4 +76,69 @@ This firmware has been tested on my own USB-locked XTEINK X4.
 
 ## Gallery
 
-Coming soon…
+<table>
+  <tr>
+    <td width="16%"><img src="docs/gallery/Home/Sleep/Sleep%20Message_3.png" alt="Sleep Message_3"></td>
+    <td width="16%"><img src="docs/gallery/Home/Sleep/Sleep%20Screen.png" alt="Sleep Screen"></td>
+    <td width="16%"><img src="docs/gallery/Home/Boot/Boot%20Message_3.png" alt="Boot Message_3"></td>
+    <td width="16%"><img src="docs/gallery/Home/Boot/Boot%20Screen.png" alt="Boot Screen"></td>
+    <td width="16%"><img src="docs/gallery/Home/Quartum/Quartum_1.png" alt="Quartum_1"></td>
+    <td width="16%"><img src="docs/gallery/Home/Solum/Solum_1.png" alt="Solum_1"></td>
+  </tr>
+  <tr>
+    <td width="16%"><img src="docs/gallery/Reader/Reader.png" alt="Reader"></td>
+    <td width="16%"><img src="docs/gallery/Reader/Reader_With%20Image.png" alt="Reader_With Image"></td>
+    <td width="16%"><img src="docs/gallery/Reader/Reader_Auto-Turn.png" alt="Reader_Auto-Turn"></td>
+    <td width="16%"><img src="docs/gallery/Reader/Dictionary/Dictionary_Picker.png" alt="Dictionary_Picker"></td>
+    <td width="16%"><img src="docs/gallery/Reader/Dictionary/Dictionary_Oxford%20English.png" alt="Dictionary_Oxford English"></td>
+    <td width="16%"><img src="docs/gallery/Reader/End%20Of%20Book.png" alt="End Of Book"></td>
+  </tr>
+  <tr>
+    <td width="16%"><img src="docs/gallery/Reader%20Menu/Reader%20Menu.png" alt="Reader Menu"></td>
+    <td width="16%"><img src="docs/gallery/Reader%20Menu/Reader%20Display.png" alt="Reader Display"></td>
+    <td width="16%"><img src="docs/gallery/Reader%20Menu/Chapter%20Select/Chapter%20Select_With%20Chapters.png" alt="Chapter Select_With Chapters"></td>
+    <td width="16%"><img src="docs/gallery/Reader%20Menu/Highlight/Highlight_Picker.png" alt="Highlight_Picker"></td>
+    <td width="16%"><img src="docs/gallery/Reader%20Menu/Highlight/Highlight_Marker.png" alt="Highlight_Marker"></td>
+    <td width="16%"><img src="docs/gallery/Reader%20Menu/Highlight/Highlight_With%20Highlights.png" alt="Highlight_With Highlights"></td>
+  </tr>
+  <tr>
+    <td width="16%"><img src="docs/gallery/Reader/Reader_Screenshot.png" alt="Reader_Screenshot"></td>
+    <td width="16%"><img src="docs/gallery/Reader%20Menu/Go%20To%20Percent.png" alt="Go To Percent"></td>
+    <td width="16%"><img src="docs/gallery/Reader%20Menu/Endnotes/Endnotes_Reference.png" alt="Endnotes_Reference"></td>
+    <td width="16%"><img src="docs/gallery/Reader%20Menu/Endnotes/Endnotes_To%20Endnote.png" alt="Endnotes_To Endnote"></td>
+    <td width="16%"><img src="docs/gallery/Reader%20Menu/Endnotes/Endnotes_Endnote%20List.png" alt="Endnotes_Endnote List"></td>
+    <td width="16%"><img src="docs/gallery/Reader%20Menu/Endnotes/Endnotes_To%20Reference.png" alt="Endnotes_To Reference"></td>
+  </tr>
+  <tr>
+    <td width="16%"><img src="docs/gallery/Main%20Menu/Main%20Menu.png" alt="Main Menu"></td>
+    <td width="16%"><img src="docs/gallery/Main%20Menu/Time%20To%20Sleep.png" alt="Time To Sleep"></td>
+    <td width="16%"><img src="docs/gallery/Main%20Menu/Remap%20Buttons.png" alt="Remap Buttons"></td>
+    <td width="16%"><img src="docs/gallery/Main%20Menu/Wi-Fi/Wi-Fi%20Networks.png" alt="Wi-Fi Networks"></td>
+    <td width="16%"><img src="docs/gallery/Main%20Menu/Hidden%20Features/Hidden%20Features_1.png" alt="Hidden Features_1"></td>
+    <td width="16%"><img src="docs/gallery/Main%20Menu/Hidden%20Features/Hidden%20Features_2.png" alt="Hidden Features_2"></td>
+  </tr>
+  <tr>
+    <td width="16%"><img src="docs/gallery/Main%20Menu/SD%20Card%20Firmware%20Update/SD_Update%20Prompt.png" alt="SD_Update Prompt"></td>
+    <td width="16%"><img src="docs/gallery/Main%20Menu/SD%20Card%20Firmware%20Update/SD_Progress.png" alt="SD_Progress"></td>
+    <td width="16%"><img src="docs/gallery/Main%20Menu/Calibre%20Wireless/Calibre_Received.png" alt="Calibre_Received"></td>
+    <td width="16%"><img src="docs/gallery/Main%20Menu/File%20Transfer/File%20Transfer.png" alt="File Transfer"></td>
+    <td width="16%"><img src="docs/gallery/Main%20Menu/File%20Transfer/Network%20Mode.png" alt="Network Mode"></td>
+    <td width="16%"><img src="docs/gallery/Main%20Menu/File%20Transfer/Hotspot%20Mode.png" alt="Hotspot Mode"></td>
+  </tr>
+  <tr>
+    <td width="16%"><img src="docs/gallery/Main%20Menu/Library/Library_With%20Books.png" alt="Library_With Books"></td>
+    <td width="16%"><img src="docs/gallery/Main%20Menu/Library/Firmware%20Picker_With%20.bin.png" alt="Firmware Picker_With .bin"></td>
+    <td width="16%"><img src="docs/gallery/Main%20Menu/Recent%20Book%28s%29/Recent_With%20Books.png" alt="Recent_With Books"></td>
+    <td width="16%"><img src="docs/gallery/Main%20Menu/Image/Image.png" alt="Image"></td>
+    <td width="16%"><img src="docs/gallery/Main%20Menu/Clear%20Cache/Clear%20Cache_Prompt.png" alt="Clear Cache_Prompt"></td>
+    <td width="16%"><img src="docs/gallery/Main%20Menu/Clear%20Cache/Clear%20Cache_Cleared.png" alt="Clear Cache_Cleared"></td>
+  </tr>
+  <tr>
+    <td width="16%"><img src="docs/gallery/Misc/Unsupported%20Format.png" alt="Unsupported Format"></td>
+    <td width="16%"><img src="docs/gallery/Misc/Low%20Battery.png" alt="Low Battery"></td>
+    <td width="16%"><img src="docs/gallery/Misc/Keyboard/Keyboard_Regular.png" alt="Keyboard_Regular"></td>
+    <td width="16%"><img src="docs/gallery/Misc/Keyboard/Keyboard_Regular_Cursor.png" alt="Keyboard_Regular_Cursor"></td>
+    <td width="16%"><img src="docs/gallery/Misc/Keyboard/Keyboard_Password_Cursor_Hidden.png" alt="Keyboard_Password_Cursor_Hidden"></td>
+    <td width="16%"><img src="docs/gallery/Misc/Keyboard/Keyboard_Password_Cursor_Shown.png" alt="Keyboard_Password_Cursor_Shown"></td>
+  </tr>
+</table>
