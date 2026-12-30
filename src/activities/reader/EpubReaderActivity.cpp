@@ -46,8 +46,6 @@ namespace {
 bool xteinkClassPanel() { return gpio.isXteinkDevice(); }
 
 constexpr int PAGE_TURN_SECONDS[] = {1, 5, 10, 15, 20, 30, 60};
-// Thickness of the auto turn bar at the very top of the screen. The reader's top margin starts below it.
-constexpr int AUTO_TURN_BAR_HEIGHT = 12;
 // After the bar is full it stays on screen this long before the page turns.
 constexpr unsigned long AUTO_TURN_FULL_HOLD_MS = 500UL;
 constexpr size_t initialBookmarkCacheCapacity = 16;
@@ -464,8 +462,16 @@ void EpubReaderActivity::loop() {
   if (automaticPageTurnActive) {
     if (mappedInput.wasReleased(MappedInputManager::Button::Confirm) ||
         mappedInput.wasReleased(MappedInputManager::Button::Back)) {
-      automaticPageTurnActive = false;
-      forcedRefreshPending = true;  // clean refresh so the bar leaves no ghost
+      // Change the state only while no render is running, so a redraw that is already under way can never
+      // draw half of its frame in auto turn mode and half in normal mode.
+      {
+        RenderLock lock;
+        automaticPageTurnActive = false;
+        autoTurnPartRenderPending = false;
+        fastRefreshOnce = false;
+        pagesUntilFullRefresh = 1;  // makes the next render a half refresh (flash)
+        forcedRefreshPending = true;
+      }
       requestUpdate();
       return;
     }
@@ -913,17 +919,18 @@ void EpubReaderActivity::applyOrientation(const uint8_t orientation) {
 }
 
 uint8_t EpubReaderActivity::currentLayoutKey() const {
-  return (automaticPageTurnActive ? 1 : 0) | (SETTINGS.statusBarEnabled ? 2 : 0);
+  return (SETTINGS.statusBarEnabled || automaticPageTurnActive) ? 1 : 0;
 }
 
 // Text area: exactly the screen margin from the top and bottom edges (720px of 800 at the default margin).
-// Auto turn adds its bar height at the top; the status bar adds its band at the bottom.
+// The status bar, or the auto turn bar while it runs, takes its band at the bottom; the top never moves.
 void EpubReaderActivity::readerMargins(int& top, int& right, int& bottom, int& left) const {
   renderer.getOrientedViewableTRBL(&top, &right, &bottom, &left);
   left += SETTINGS.screenMargin;
   right += SETTINGS.screenMargin;
-  top = SETTINGS.screenMargin + (automaticPageTurnActive ? AUTO_TURN_BAR_HEIGHT : 0);
-  bottom = SETTINGS.screenMargin + (SETTINGS.statusBarEnabled ? UITheme::getReservedStatusBarHeight() : 0);
+  top = SETTINGS.screenMargin;
+  bottom = SETTINGS.screenMargin +
+           ((SETTINGS.statusBarEnabled || automaticPageTurnActive) ? UITheme::getReservedStatusBarHeight() : 0);
 
   // Fit the text area to whole lines, changing the margins as little as possible:
   //  - if one more line fits by squeezing the bottom margin a little (by up to half the Screen Margin),
@@ -1872,26 +1879,58 @@ void EpubReaderActivity::renderStatusBar() const {
     }
   }
 
-  GUI.drawStatusBar(renderer, bookProgress, shownPage, shownCount, title, 0, textYOffset, true, currentPageBookmarked,
-                    section && (section->isBuilding() || section->isPartial()));
+  if (!automaticPageTurnActive) {
+    GUI.drawStatusBar(renderer, bookProgress, shownPage, shownCount, title, 0, textYOffset, true, currentPageBookmarked,
+                      section && (section->isBuilding() || section->isPartial()));
+    return;
+  }
 
-  if (automaticPageTurnActive) {
-    int orientedMarginTop, orientedMarginRight, orientedMarginBottom, orientedMarginLeft;
-    renderer.getOrientedViewableTRBL(&orientedMarginTop, &orientedMarginRight, &orientedMarginBottom,
-                                     &orientedMarginLeft);
+  // Auto turn status bar:  "15 sec  [=====-----]  12/45"
+  // The reading progress bar is always shown while auto turn runs, even with the status bar off.
+  {
+    constexpr int READING_PROGRESS_BAR_HEIGHT = 12;
+    const size_t progress = static_cast<size_t>(bookProgress);
+    renderer.fillRect(0, renderer.getScreenHeight() - READING_PROGRESS_BAR_HEIGHT,
+                      renderer.getScreenWidth() * progress / 100, READING_PROGRESS_BAR_HEIGHT, true);
+  }
 
-    // Parts filled so far: one per autoTurnPartMs, all of them once the time is up.
-    const int partsFilled = std::min(static_cast<int>((millis() - lastPageTurnTime) / autoTurnPartMs), autoTurnParts);
-    autoTurnDrawnParts = partsFilled;
+  const int screenWidth = renderer.getScreenWidth();
+  const int textY = renderer.getScreenHeight() - UITheme::getReservedStatusBarHeight() + 2;
+  const int lineHeight = renderer.getLineHeight(SMALL_FONT_ID);
 
-    // Drawn like the reading progress bar: a grey bar from the left edge, full width when done,
-    // at the very top of the screen.
-    const int barWidth = renderer.getScreenWidth() * partsFilled / autoTurnParts;
-    // Dithered grey: a checkerboard of black and white pixels.
-    for (int y = 0; y < AUTO_TURN_BAR_HEIGHT; y++) {
-      for (int x = (y & 1); x < barWidth; x += 2) {
-        renderer.drawPixel(x, y, true);
-      }
+  // Seconds per page sits left of the bar (right aligned), the chapter page count right of it (left aligned),
+  // each AUTO_TURN_TEXT_GAP away from the bar.
+  constexpr int AUTO_TURN_TEXT_GAP = 10;
+  constexpr int AUTO_TURN_EDGE_MARGIN = 5;
+  const std::string secondsText = std::to_string(pageTurnDuration / 1000UL) + " sec";
+  const bool pageCountEstimated = section && (section->isBuilding() || section->isPartial());
+  const std::string pageText = std::to_string(shownPage) + "/" + std::to_string(static_cast<int>(shownCount));
+  const int secondsWidth = renderer.getTextWidth(SMALL_FONT_ID, secondsText.c_str());
+  // The usual ~ in front of the page count while the total is only an estimate.
+  const int estimateWidth = pageCountEstimated ? renderer.getTextWidth(SMALL_FONT_ID, "~") + 2 : 0;
+  const int pageWidth = estimateWidth + renderer.getTextWidth(SMALL_FONT_ID, pageText.c_str());
+
+  // Bar: always 300px wide and centered, so the bar never changes its look.
+  const int barWidth = 300;
+  const int barHeight = UITheme::getInstance().getMetrics().progressBarHeight / 2;
+  const int barX = (screenWidth - barWidth) / 2;
+  const int barY = textY + (lineHeight - barHeight) / 2 - 1;
+
+  renderer.drawText(SMALL_FONT_ID, std::max(barX - AUTO_TURN_TEXT_GAP - secondsWidth, AUTO_TURN_EDGE_MARGIN), textY,
+                    secondsText.c_str());
+  const int pageTextX = std::min(barX + barWidth + AUTO_TURN_TEXT_GAP, screenWidth - AUTO_TURN_EDGE_MARGIN - pageWidth);
+  if (pageCountEstimated) {
+    renderer.drawText(SMALL_FONT_ID, pageTextX, textY, "~");
+  }
+  renderer.drawText(SMALL_FONT_ID, pageTextX + estimateWidth, textY, pageText.c_str());
+
+  // Dithered grey, no outline: a checkerboard of black and white pixels that fills from the left, in parts.
+  const int partsFilled = std::min(static_cast<int>((millis() - lastPageTurnTime) / autoTurnPartMs), autoTurnParts);
+  autoTurnDrawnParts = partsFilled;
+  const int fillWidth = barWidth * partsFilled / autoTurnParts;
+  for (int y = 0; y < barHeight; y++) {
+    for (int x = (y & 1); x < fillWidth; x += 2) {
+      renderer.drawPixel(barX + x, barY + y, true);
     }
   }
 }
