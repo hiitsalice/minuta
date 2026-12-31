@@ -21,21 +21,21 @@ Finally, thank you for all the support you have given me since Minuta was first 
 - Simple and lightweight
 - Curated screen layouts across firmware
 - Limited personalisation and customisation
-- English-only interface
-- EPUB-only support
-- Only compatible with the original XTEINK X4
+- **English-only** interface
+- **EPUB-only** support
+- Only compatible with the original **XTEINK X4**
 - Safe flashing of other firmware from SD card
-- No reading statistics or reading goals
-- Cute logos on default Sleep and Boot screens
+- **No reading statistics or reading goals**
+- Cute logos on default Sleep and Boot screens :)
 - Randomised messages when sleeping or booting
-- Two exclusive home screen themes: Solum & Quartum
+- Two exclusive home screen themes: **Solum** & **Quartum**
 - Collapsible Main Menu and Reader Menu
 - Immediate page-turning in reader
 - Consistent text justification throughout reader by default
-- No anti-aliasing or embedded styles
+- **No anti-aliasing or embedded styles**
 - Young Serif as reader font
 - Steinem as system and dictionary font
-- No built-in font browser for downloading additional fonts
+- **No built-in font browser** for downloading additional fonts
 - Fixed Reader Status Bar layout, featuring Book Progress Bar and Chapter Page Count
 - Auto-turn with interval bar in reader, measured in seconds per page
 - Improved endnote system
@@ -45,9 +45,9 @@ Finally, thank you for all the support you have given me since Minuta was first 
 - Built-in reader tools: Dictionary, Highlight, and Screenshot
 - Improved and unified dictionary interface for selected English StarDict dictionaries
 - Low battery warning screen that encourages you to charge your device
-- No Show Page As QR, Sunlight Fading Fix, OPDS Browser, or KOReader Sync
+- **No Show Page As QR, Sunlight Fading Fix, OPDS Browser, or KOReader Sync**
 - Numerous hidden HOLD actions; see Controls > Hidden Features for more information
-- No further updates (this is the final release)
+- **No further updates** (this is the final release)
 
 ### Solum
 
