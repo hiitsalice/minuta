@@ -74,7 +74,7 @@ Download your preferred dictionary set, unzip it, and copy the extracted folder 
 
 ## Installation
 
-Download `minuta.bin` and flash it using **SD Card Firmware Update** on your XTEINK X4.
+Download `minuta.bin` [here](https://github.com/hiitsalice/minuta/releases/latest/download/minuta.bin) and flash it using **SD Card Firmware Update** on your XTEINK X4.
 
 Please back up any important files on your SD card before updating.
 
